@@ -1,0 +1,29 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following packages were automatically installed and are no longer required:
+  gir1.2-javascriptcoregtk-6.0 gir1.2-webkit-6.0 mesa-va-drivers
+  mesa-vdpau-drivers xserver-xorg-core xserver-xorg-legacy
+Use 'apt autoremove' to remove them.
+The following additional packages will be installed:
+  libinotifytools0
+The following NEW packages will be installed:
+  inotify-tools libinotifytools0
+0 upgraded, 2 newly installed, 0 to remove and 4 not upgraded.
+Need to get 50.6 kB of archives.
+After this operation, 168 kB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu resolute/universe amd64 libinotifytools0 amd64 4.25.9.0-1 [24.3 kB]
+Get:2 http://archive.ubuntu.com/ubuntu resolute/universe amd64 inotify-tools amd64 4.25.9.0-1 [26.3 kB]
+Fetched 50.6 kB in 2s (30.0 kB/s)
+Selecting previously unselected package libinotifytools0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 295530 files and directories currently installed.)
+Preparing to unpack .../libinotifytools0_4.25.9.0-1_amd64.deb ...
+Unpacking libinotifytools0:amd64 (4.25.9.0-1) ...
+Selecting previously unselected package inotify-tools.
+Preparing to unpack .../inotify-tools_4.25.9.0-1_amd64.deb ...
+Unpacking inotify-tools (4.25.9.0-1) ...
+Setting up libinotifytools0:amd64 (4.25.9.0-1) ...
+Setting up inotify-tools (4.25.9.0-1) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Processing triggers for libc-bin (2.43-2ubuntu2.8) ...

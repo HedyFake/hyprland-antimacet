@@ -1,0 +1,57 @@
+=== Gelombang 1 anti-macet: 2026-12-18 09:17:25 ===
+Disk sistem: /dev/sda2 -> sda, port ata2, host1
+
+== Langkah 1: perlindungan SSD tanpa restart ==
+  [info]  sebelum: LPM=med_power_with_dipm  queue_depth=32
+  [info]  sesudah: LPM=max_performance  queue_depth=1
+  [OK]    hemat daya SATA dimatikan
+  [OK]    NCQ dimatikan (antrean 1)
+  [OK]    tidak ada error ata setelah perubahan
+
+== Langkah 2: SysRq ==
+  [info]  sebelum: kernel.sysrq=176
+  [OK]    kernel.sysrq = 244 (aktif sekarang dan setiap boot)
+
+== Langkah 3: tes baca mandiri SSD ==
+  [info]  tes selektif: LBA 213800000-213820000 dan 1569220000-1569240000 (area error lama)
+SPAN         STARTING_LBA           ENDING_LBA
+Testing has begun.
+  [info]  selesai setelah ±5 detik
+  [info]  tes penuh (extended); pabrik menyebut ±2 menit
+Testing has begun.
+Please wait 2 minutes for test to complete.
+  [info]  masih berjalan (30 detik): 90% of test remaining
+  [info]  masih berjalan (60 detik): 80% of test remaining
+  [info]  masih berjalan (90 detik): 70% of test remaining
+  [info]  masih berjalan (120 detik): 60% of test remaining
+  [info]  masih berjalan (150 detik): 60% of test remaining
+  [info]  masih berjalan (180 detik): 50% of test remaining
+  [info]  masih berjalan (210 detik): 40% of test remaining
+  [info]  masih berjalan (240 detik): 30% of test remaining
+  [info]  masih berjalan (270 detik): 30% of test remaining
+  [info]  masih berjalan (300 detik): 20% of test remaining
+  [info]  masih berjalan (330 detik): 10% of test remaining
+  [info]  selesai setelah ±355 detik
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Extended offline    Completed without error       00%      1451         -
+# 2  Selective offline   Completed without error       00%      1451         -
+# 3  Short offline       Completed without error       00%      1436         -
+SMART Selective self-test log data structure revision number 1
+ SPAN     MIN_LBA     MAX_LBA  CURRENT_TEST_STATUS
+    1   213800000   213820000  Not_testing
+    2  1569220000  1569240000  Not_testing
+    3           0           0  Not_testing
+    4           0           0  Not_testing
+    5           0           0  Not_testing
+Selective self-test flags (0x0):
+0x01  0x010  4            1451  ---  Power-on Hours
+0x01  0x018  6     13290630462  ---  Logical Sectors Written
+0x01  0x028  6     11533321785  ---  Logical Sectors Read
+0x04  0x008  4            5356  ---  Number of Reported Uncorrectable Errors
+0x04  0x010  4             146  ---  Resets Between Cmd Acceptance and Completion
+0x06  0x008  4            3009  ---  Number of Hardware Resets
+0x06  0x018  4               0  ---  Number of Interface CRC Errors
+0x07  0x008  1               9  ---  Percentage Used Endurance Indicator
+  [OK]    laporan lengkap: /home/hedy/anti-macet/hasil/ssd-tes-mandiri.txt
+
+=== Gelombang 1 selesai: 2026-12-18 09:23:36 ===

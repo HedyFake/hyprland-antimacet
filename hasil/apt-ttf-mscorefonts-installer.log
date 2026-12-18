@@ -1,0 +1,568 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following packages were automatically installed and are no longer required:
+  gir1.2-javascriptcoregtk-6.0 gir1.2-webkit-6.0 mesa-va-drivers
+  mesa-vdpau-drivers xserver-xorg-core xserver-xorg-legacy
+Use 'apt autoremove' to remove them.
+The following additional packages will be installed:
+  cabextract libmspack0t64
+The following NEW packages will be installed:
+  cabextract libmspack0t64 ttf-mscorefonts-installer
+0 upgraded, 3 newly installed, 0 to remove and 4 not upgraded.
+Need to get 88.0 kB of archives.
+After this operation, 263 kB of additional disk space will be used.
+Get:1 https://download.onlyoffice.com/repo/debian squeeze/main amd64 ttf-mscorefonts-installer all 3.8.2 [21.5 kB]
+Get:2 http://archive.ubuntu.com/ubuntu resolute/universe amd64 cabextract amd64 1.11-2build1 [25.0 kB]
+Get:3 http://security.ubuntu.com/ubuntu resolute-security/main amd64 libmspack0t64 amd64 0.11-1.1ubuntu0.26.04.1 [41.5 kB]
+Preconfiguring packages ...
+Fetched 88.0 kB in 1s (66.7 kB/s)
+Selecting previously unselected package libmspack0t64:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 295568 files and directories currently installed.)
+Preparing to unpack .../libmspack0t64_0.11-1.1ubuntu0.26.04.1_amd64.deb ...
+Unpacking libmspack0t64:amd64 (0.11-1.1ubuntu0.26.04.1) ...
+Selecting previously unselected package cabextract.
+Preparing to unpack .../cabextract_1.11-2build1_amd64.deb ...
+Unpacking cabextract (1.11-2build1) ...
+Selecting previously unselected package ttf-mscorefonts-installer.
+Preparing to unpack .../ttf-mscorefonts-installer_3.8.2_all.deb ...
+Unpacking ttf-mscorefonts-installer (3.8.2) ...
+Setting up libmspack0t64:amd64 (0.11-1.1ubuntu0.26.04.1) ...
+Setting up cabextract (1.11-2build1) ...
+Setting up ttf-mscorefonts-installer (3.8.2) ...
+
+These fonts were provided by Microsoft "in the interest of cross-
+platform compatibility".  This is no longer the case, but they are
+still available from third parties.
+
+You are free to download these fonts and use them for your own use,
+but you may not redistribute them in modified form, including changes
+to the file name or packaging format.
+
+--2026-12-18 10:35:44--  https://downloads.sourceforge.net/corefonts/andale32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.12.149, 104.18.13.149, 2606:4700::6812:d95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.12.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/andale32.exe [following]
+--2026-12-18 10:35:44--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/andale32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/andale32.exe?viasf=1&fid=7853eb3b084c5c4b&e=1797651344&st=zyiVTGoAGyJBCBEDGtSkAA [following]
+--2026-12-18 10:35:45--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/andale32.exe?viasf=1&fid=7853eb3b084c5c4b&e=1797651344&st=zyiVTGoAGyJBCBEDGtSkAA
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 198384 (194K) [application/octet-stream]
+Saving to: ‘./andale32.exe’
+
+     0K .......... .......... .......... .......... .......... 25%  468K 0s
+    50K .......... .......... .......... .......... .......... 51% 1.03M 0s
+   100K .......... .......... .......... .......... .......... 77%  316K 0s
+   150K .......... .......... .......... .......... ...       100%  449K=0.4s
+
+2026-12-18 10:35:51 (473 KB/s) - ‘./andale32.exe’ saved [198384/198384]
+
+--2026-12-18 10:35:51--  https://downloads.sourceforge.net/corefonts/arialb32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/arialb32.exe [following]
+--2026-12-18 10:35:51--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/arialb32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/arialb32.exe?viasf=1&fid=f7317db94c01163d&e=1797651351&st=b7VoBPAaf1iVsUu-A-WmkQ [following]
+--2026-12-18 10:35:52--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/arialb32.exe?viasf=1&fid=f7317db94c01163d&e=1797651351&st=b7VoBPAaf1iVsUu-A-WmkQ
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 168176 (164K) [application/octet-stream]
+Saving to: ‘./arialb32.exe’
+
+     0K .......... .......... .......... .......... .......... 30% 1006K 0s
+    50K .......... .......... .......... .......... .......... 60% 1.07M 0s
+   100K .......... .......... .......... .......... .......... 91% 3.06M 0s
+   150K .......... ....                                       100% 12.8M=0.1s
+
+2026-12-18 10:35:52 (1.43 MB/s) - ‘./arialb32.exe’ saved [168176/168176]
+
+--2026-12-18 10:35:52--  https://downloads.sourceforge.net/corefonts/arial32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.12.149, 104.18.13.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.12.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/arial32.exe [following]
+--2026-12-18 10:35:52--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/arial32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/arial32.exe?viasf=1&fid=3fdfd49c0822caa1&e=1797651353&st=p6dSfk8-prFlOxU2Jiav5w [following]
+--2026-12-18 10:35:53--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/arial32.exe?viasf=1&fid=3fdfd49c0822caa1&e=1797651353&st=p6dSfk8-prFlOxU2Jiav5w
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 554208 (541K) [application/octet-stream]
+Saving to: ‘./arial32.exe’
+
+     0K .......... .......... .......... .......... ..........  9%  990K 0s
+    50K .......... .......... .......... .......... .......... 18%  961K 0s
+   100K .......... .......... .......... .......... .......... 27% 4.12M 0s
+   150K .......... .......... .......... .......... .......... 36%  948K 0s
+   200K .......... .......... .......... .......... .......... 46% 1.70M 0s
+   250K .......... .......... .......... .......... .......... 55% 2.95M 0s
+   300K .......... .......... .......... .......... .......... 64% 1.02M 0s
+   350K .......... .......... .......... .......... .......... 73% 2.28M 0s
+   400K .......... .......... .......... .......... .......... 83% 1.27M 0s
+   450K .......... .......... .......... .......... .......... 92% 1.58M 0s
+   500K .......... .......... .......... .......... .         100% 6.38M=0.4s
+
+2026-12-18 10:35:53 (1.48 MB/s) - ‘./arial32.exe’ saved [554208/554208]
+
+--2026-12-18 10:35:53--  https://downloads.sourceforge.net/corefonts/comic32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:d95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/comic32.exe [following]
+--2026-12-18 10:35:54--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/comic32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/comic32.exe?viasf=1&fid=d156d78061e6b14a&e=1797651354&st=oCjjIgzKU408DrJ_2VB6mQ [following]
+--2026-12-18 10:35:54--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/comic32.exe?viasf=1&fid=d156d78061e6b14a&e=1797651354&st=oCjjIgzKU408DrJ_2VB6mQ
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 246008 (240K) [application/octet-stream]
+Saving to: ‘./comic32.exe’
+
+     0K .......... .......... .......... .......... .......... 20%  243K 1s
+    50K .......... .......... .......... .......... .......... 41% 1.04M 0s
+   100K .......... .......... .......... .......... .......... 62% 93.3K 0s
+   150K .......... .......... .......... .......... .......... 83% 1.00M 0s
+   200K .......... .......... .......... ..........           100%  849K=0.9s
+
+2026-12-18 10:35:55 (272 KB/s) - ‘./comic32.exe’ saved [246008/246008]
+
+--2026-12-18 10:35:55--  https://downloads.sourceforge.net/corefonts/courie32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/courie32.exe [following]
+--2026-12-18 10:35:56--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/courie32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/courie32.exe?viasf=1&fid=b3187fc2387f0a2d&e=1797651356&st=ITDZieoOE50plWVsDqT4hg [following]
+--2026-12-18 10:35:56--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/courie32.exe?viasf=1&fid=b3187fc2387f0a2d&e=1797651356&st=ITDZieoOE50plWVsDqT4hg
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 646368 (631K) [application/octet-stream]
+Saving to: ‘./courie32.exe’
+
+     0K .......... .......... .......... .......... ..........  7%  419K 1s
+    50K .......... .......... .......... .......... .......... 15% 1.03M 1s
+   100K .......... .......... .......... .......... .......... 23%  328K 1s
+   150K .......... .......... .......... .......... .......... 31%  493K 1s
+   200K .......... .......... .......... .......... .......... 39%  509K 1s
+   250K .......... .......... .......... .......... .......... 47%  440K 1s
+   300K .......... .......... .......... .......... .......... 55% 1.16M 1s
+   350K .......... .......... .......... .......... .......... 63% 1.07M 0s
+   400K .......... .......... .......... .......... .......... 71%  333K 0s
+   450K .......... .......... .......... .......... .......... 79% 1.14M 0s
+   500K .......... .......... .......... .......... .......... 87% 3.44M 0s
+   550K .......... .......... .......... .......... .......... 95% 1.16M 0s
+   600K .......... .......... .......... .                    100% 5.02M=1.0s
+
+2026-12-18 10:36:04 (647 KB/s) - ‘./courie32.exe’ saved [646368/646368]
+
+--2026-12-18 10:36:04--  https://downloads.sourceforge.net/corefonts/georgi32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.12.149, 104.18.13.149, 2606:4700::6812:d95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.12.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/georgi32.exe [following]
+--2026-12-18 10:36:04--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/georgi32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/georgi32.exe?viasf=1&fid=3da9bf6dab417436&e=1797651364&st=chRHFnOqyO0uuQGGjxqrbA [following]
+--2026-12-18 10:36:04--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/georgi32.exe?viasf=1&fid=3da9bf6dab417436&e=1797651364&st=chRHFnOqyO0uuQGGjxqrbA
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 392440 (383K) [application/octet-stream]
+Saving to: ‘./georgi32.exe’
+
+     0K .......... .......... .......... .......... .......... 13%  817K 0s
+    50K .......... .......... .......... .......... .......... 26% 1.99M 0s
+   100K .......... .......... .......... .......... .......... 39% 2.31M 0s
+   150K .......... .......... .......... .......... .......... 52% 4.43M 0s
+   200K .......... .......... .......... .......... .......... 65% 3.05M 0s
+   250K .......... .......... .......... .......... .......... 78% 2.51M 0s
+   300K .......... .......... .......... .......... .......... 91% 1.38M 0s
+   350K .......... .......... .......... ...                  100% 13.0M=0.2s
+
+2026-12-18 10:36:05 (1.96 MB/s) - ‘./georgi32.exe’ saved [392440/392440]
+
+--2026-12-18 10:36:05--  https://downloads.sourceforge.net/corefonts/impact32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:d95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/impact32.exe [following]
+--2026-12-18 10:36:05--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/impact32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/impact32.exe?viasf=1&fid=d7183a2f2b2ce159&e=1797651365&st=ZIdZ-BWdg-uoYL5oXkP7qw [following]
+--2026-12-18 10:36:05--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/impact32.exe?viasf=1&fid=d7183a2f2b2ce159&e=1797651365&st=ZIdZ-BWdg-uoYL5oXkP7qw
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 173288 (169K) [application/octet-stream]
+Saving to: ‘./impact32.exe’
+
+     0K .......... .......... .......... .......... .......... 29% 1.04M 0s
+    50K .......... .......... .......... .......... .......... 59% 1.10M 0s
+   100K .......... .......... .......... .......... .......... 88% 3.00M 0s
+   150K .......... .........                                  100% 7.19M=0.1s
+
+2026-12-18 10:36:06 (1.50 MB/s) - ‘./impact32.exe’ saved [173288/173288]
+
+--2026-12-18 10:36:06--  https://downloads.sourceforge.net/corefonts/wd97vwr32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/wd97vwr32.exe [following]
+--2026-12-18 10:36:06--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/wd97vwr32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/wd97vwr32.exe?viasf=1&fid=1b714be795d1abde&e=1797651366&st=C0KTOw9L5ZZl7_JyQTJKQQ [following]
+--2026-12-18 10:36:06--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/wd97vwr32.exe?viasf=1&fid=1b714be795d1abde&e=1797651366&st=C0KTOw9L5ZZl7_JyQTJKQQ
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 3953640 (3.8M) [application/octet-stream]
+Saving to: ‘./wd97vwr32.exe’
+
+     0K .......... .......... .......... .......... ..........  1%  964K 4s
+    50K .......... .......... .......... .......... ..........  2% 1.11M 4s
+   100K .......... .......... .......... .......... ..........  3%  589K 4s
+   150K .......... .......... .......... .......... ..........  5%  968K 4s
+   200K .......... .......... .......... .......... ..........  6% 1.53M 4s
+   250K .......... .......... .......... .......... ..........  7% 3.09M 3s
+   300K .......... .......... .......... .......... ..........  9% 1.76M 3s
+   350K .......... .......... .......... .......... .......... 10% 2.64M 3s
+   400K .......... .......... .......... .......... .......... 11% 1.63M 3s
+   450K .......... .......... .......... .......... .......... 12% 3.60M 2s
+   500K .......... .......... .......... .......... .......... 14% 1.76M 2s
+   550K .......... .......... .......... .......... .......... 15% 3.03M 2s
+   600K .......... .......... .......... .......... .......... 16% 1.80M 2s
+   650K .......... .......... .......... .......... .......... 18% 3.15M 2s
+   700K .......... .......... .......... .......... .......... 19% 1.90M 2s
+   750K .......... .......... .......... .......... .......... 20% 2.91M 2s
+   800K .......... .......... .......... .......... .......... 22% 3.99M 2s
+   850K .......... .......... .......... .......... .......... 23% 1.39M 2s
+   900K .......... .......... .......... .......... .......... 24% 4.20M 2s
+   950K .......... .......... .......... .......... .......... 25% 1.39M 2s
+  1000K .......... .......... .......... .......... .......... 27% 1.95M 2s
+  1050K .......... .......... .......... .......... .......... 28% 4.42M 2s
+  1100K .......... .......... .......... .......... .......... 29% 2.88M 2s
+  1150K .......... .......... .......... .......... .......... 31% 1.23M 2s
+  1200K .......... .......... .......... .......... .......... 32% 4.59M 1s
+  1250K .......... .......... .......... .......... .......... 33% 2.48M 1s
+  1300K .......... .......... .......... .......... .......... 34% 2.18M 1s
+  1350K .......... .......... .......... .......... .......... 36% 3.45M 1s
+  1400K .......... .......... .......... .......... .......... 37% 4.35M 1s
+  1450K .......... .......... .......... .......... .......... 38% 4.33M 1s
+  1500K .......... .......... .......... .......... .......... 40% 1.08M 1s
+  1550K .......... .......... .......... .......... .......... 41% 2.77M 1s
+  1600K .......... .......... .......... .......... .......... 42% 4.23M 1s
+  1650K .......... .......... .......... .......... .......... 44% 2.34M 1s
+  1700K .......... .......... .......... .......... .......... 45% 2.49M 1s
+  1750K .......... .......... .......... .......... .......... 46% 4.61M 1s
+  1800K .......... .......... .......... .......... .......... 47% 4.62M 1s
+  1850K .......... .......... .......... .......... .......... 49% 4.47M 1s
+  1900K .......... .......... .......... .......... .......... 50% 1.36M 1s
+  1950K .......... .......... .......... .......... .......... 51% 3.29M 1s
+  2000K .......... .......... .......... .......... .......... 53% 4.48M 1s
+  2050K .......... .......... .......... .......... .......... 54% 3.00M 1s
+  2100K .......... .......... .......... .......... .......... 55% 3.69M 1s
+  2150K .......... .......... .......... .......... .......... 56% 4.17M 1s
+  2200K .......... .......... .......... .......... .......... 58% 3.98M 1s
+  2250K .......... .......... .......... .......... .......... 59% 3.11M 1s
+  2300K .......... .......... .......... .......... .......... 60% 4.39M 1s
+  2350K .......... .......... .......... .......... .......... 62% 3.24M 1s
+  2400K .......... .......... .......... .......... .......... 63% 2.24M 1s
+  2450K .......... .......... .......... .......... .......... 64% 1.93M 1s
+  2500K .......... .......... .......... .......... .......... 66% 3.36M 1s
+  2550K .......... .......... .......... .......... .......... 67% 3.56M 1s
+  2600K .......... .......... .......... .......... .......... 68% 1.60M 1s
+  2650K .......... .......... .......... .......... .......... 69% 3.44M 1s
+  2700K .......... .......... .......... .......... .......... 71% 3.13M 0s
+  2750K .......... .......... .......... .......... .......... 72% 3.04M 0s
+  2800K .......... .......... .......... .......... .......... 73% 4.69M 0s
+  2850K .......... .......... .......... .......... .......... 75% 1.18M 0s
+  2900K .......... .......... .......... .......... .......... 76% 7.07M 0s
+  2950K .......... .......... .......... .......... .......... 77% 4.51M 0s
+  3000K .......... .......... .......... .......... .......... 78% 4.60M 0s
+  3050K .......... .......... .......... .......... .......... 80% 4.05M 0s
+  3100K .......... .......... .......... .......... .......... 81% 5.19M 0s
+  3150K .......... .......... .......... .......... .......... 82% 3.45M 0s
+  3200K .......... .......... .......... .......... .......... 84% 2.67M 0s
+  3250K .......... .......... .......... .......... .......... 85% 1.39M 0s
+  3300K .......... .......... .......... .......... .......... 86%  451K 0s
+  3350K .......... .......... .......... .......... .......... 88% 8.24M 0s
+  3400K .......... .......... .......... .......... .......... 89% 1.03M 0s
+  3450K .......... .......... .......... .......... .......... 90% 3.19M 0s
+  3500K .......... .......... .......... .......... .......... 91% 1.51M 0s
+  3550K .......... .......... .......... .......... .......... 93% 1.62M 0s
+  3600K .......... .......... .......... .......... .......... 94% 1.90M 0s
+  3650K .......... .......... .......... .......... .......... 95% 2.17M 0s
+  3700K .......... .......... .......... .......... .......... 97%  980K 0s
+  3750K .......... .......... .......... .......... .......... 98% 3.13M 0s
+  3800K .......... .......... .......... .......... .......... 99% 3.11M 0s
+  3850K ..........                                            100% 6.53M=1.8s
+
+2026-12-18 10:36:09 (2.13 MB/s) - ‘./wd97vwr32.exe’ saved [3953640/3953640]
+
+--2026-12-18 10:36:09--  https://downloads.sourceforge.net/corefonts/times32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/times32.exe [following]
+--2026-12-18 10:36:09--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/times32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/times32.exe?viasf=1&fid=94061fda873fb36c&e=1797651369&st=H43Xw0FgcQGSMwmUU4QsVA [following]
+--2026-12-18 10:36:09--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/times32.exe?viasf=1&fid=94061fda873fb36c&e=1797651369&st=H43Xw0FgcQGSMwmUU4QsVA
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 661728 (646K) [application/octet-stream]
+Saving to: ‘./times32.exe’
+
+     0K .......... .......... .......... .......... ..........  7%  988K 1s
+    50K .......... .......... .......... .......... .......... 15%  957K 1s
+   100K .......... .......... .......... .......... .......... 23%  983K 1s
+   150K .......... .......... .......... .......... .......... 30%  902K 0s
+   200K .......... .......... .......... .......... .......... 38% 1.06M 0s
+   250K .......... .......... .......... .......... .......... 46% 2.29M 0s
+   300K .......... .......... .......... .......... .......... 54% 1.47M 0s
+   350K .......... .......... .......... .......... .......... 61% 1.08M 0s
+   400K .......... .......... .......... .......... .......... 69% 1.20M 0s
+   450K .......... .......... .......... .......... .......... 77% 1.20M 0s
+   500K .......... .......... .......... .......... .......... 85% 3.35M 0s
+   550K .......... .......... .......... .......... .......... 92% 1.04M 0s
+   600K .......... .......... .......... .......... ......    100% 3.13M=0.5s
+
+2026-12-18 10:36:10 (1.23 MB/s) - ‘./times32.exe’ saved [661728/661728]
+
+--2026-12-18 10:36:10--  https://downloads.sourceforge.net/corefonts/trebuc32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/trebuc32.exe [following]
+--2026-12-18 10:36:10--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/trebuc32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/trebuc32.exe?viasf=1&fid=cf3fc5274ac2dd10&e=1797651370&st=MwEFz-_3EBaDEB1eHS0n6g [following]
+--2026-12-18 10:36:11--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/trebuc32.exe?viasf=1&fid=cf3fc5274ac2dd10&e=1797651370&st=MwEFz-_3EBaDEB1eHS0n6g
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 357200 (349K) [application/octet-stream]
+Saving to: ‘./trebuc32.exe’
+
+     0K .......... .......... .......... .......... .......... 14% 1.03M 0s
+    50K .......... .......... .......... .......... .......... 28% 1.10M 0s
+   100K .......... .......... .......... .......... .......... 43% 3.88M 0s
+   150K .......... .......... .......... .......... .......... 57% 1.05M 0s
+   200K .......... .......... .......... .......... .......... 71% 1.14M 0s
+   250K .......... .......... .......... .......... .......... 86% 4.00M 0s
+   300K .......... .......... .......... .......... ........  100% 1.63M=0.2s
+
+2026-12-18 10:36:11 (1.45 MB/s) - ‘./trebuc32.exe’ saved [357200/357200]
+
+--2026-12-18 10:36:11--  https://downloads.sourceforge.net/corefonts/verdan32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:d95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/verdan32.exe [following]
+--2026-12-18 10:36:11--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/verdan32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/verdan32.exe?viasf=1&fid=bc7a4a15866a1ca5&e=1797651372&st=OHmfwr59-8gzpmkhAuagIg [following]
+--2026-12-18 10:36:12--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/verdan32.exe?viasf=1&fid=bc7a4a15866a1ca5&e=1797651372&st=OHmfwr59-8gzpmkhAuagIg
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 351992 (344K) [application/octet-stream]
+Saving to: ‘./verdan32.exe’
+
+     0K .......... .......... .......... .......... .......... 14% 1.03M 0s
+    50K .......... .......... .......... .......... .......... 29% 1.16M 0s
+   100K .......... .......... .......... .......... .......... 43% 4.69M 0s
+   150K .......... .......... .......... .......... .......... 58% 1.58M 0s
+   200K .......... .......... .......... .......... .......... 72% 1.90M 0s
+   250K .......... .......... .......... .......... .......... 87% 4.41M 0s
+   300K .......... .......... .......... .......... ...       100% 4.36M=0.2s
+
+2026-12-18 10:36:12 (1.89 MB/s) - ‘./verdan32.exe’ saved [351992/351992]
+
+--2026-12-18 10:36:12--  https://downloads.sourceforge.net/corefonts/webdin32.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/webdin32.exe [following]
+--2026-12-18 10:36:13--  https://downloads.sourceforge.net/project/corefonts/the%20fonts/final/webdin32.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/webdin32.exe?viasf=1&fid=ae532eaa7d0a01c0&e=1797651373&st=KPDOfLeYsFSVWjE2UsBYQw [following]
+--2026-12-18 10:36:13--  https://onboardcloud.dl.sourceforge.net/project/corefonts/the%20fonts/final/webdin32.exe?viasf=1&fid=ae532eaa7d0a01c0&e=1797651373&st=KPDOfLeYsFSVWjE2UsBYQw
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 185072 (181K) [application/octet-stream]
+Saving to: ‘./webdin32.exe’
+
+     0K .......... .......... .......... .......... .......... 27% 1.07M 0s
+    50K .......... .......... .......... .......... .......... 55%  970K 0s
+   100K .......... .......... .......... .......... .......... 82% 3.99M 0s
+   150K .......... .......... ..........                      100%  800K=0.1s
+
+2026-12-18 10:36:13 (1.19 MB/s) - ‘./webdin32.exe’ saved [185072/185072]
+
+andale32.exe: OK
+Extracting cabinet: andale32.exe
+  extracting fontinst.inf
+  extracting andale.inf
+  extracting fontinst.exe
+  extracting AndaleMo.TTF
+  extracting ADVPACK.DLL
+  extracting W95INF32.DLL
+  extracting W95INF16.DLL
+
+All done, no errors.
+arialb32.exe: OK
+Extracting cabinet: arialb32.exe
+  extracting fontinst.exe
+  extracting fontinst.inf
+  extracting AriBlk.TTF
+
+All done, no errors.
+arial32.exe: OK
+Extracting cabinet: arial32.exe
+  extracting FONTINST.EXE
+  extracting fontinst.inf
+  extracting Ariali.TTF
+  extracting Arialbd.TTF
+  extracting Arialbi.TTF
+  extracting Arial.TTF
+
+All done, no errors.
+comic32.exe: OK
+Extracting cabinet: comic32.exe
+  extracting fontinst.inf
+  extracting Comicbd.TTF
+  extracting Comic.TTF
+  extracting fontinst.exe
+
+All done, no errors.
+courie32.exe: OK
+Extracting cabinet: courie32.exe
+  extracting cour.ttf
+  extracting courbd.ttf
+  extracting courbi.ttf
+  extracting fontinst.inf
+  extracting couri.ttf
+  extracting fontinst.exe
+
+All done, no errors.
+georgi32.exe: OK
+Extracting cabinet: georgi32.exe
+  extracting fontinst.inf
+  extracting Georgiaz.TTF
+  extracting Georgiab.TTF
+  extracting Georgiai.TTF
+  extracting Georgia.TTF
+  extracting fontinst.exe
+
+All done, no errors.
+impact32.exe: OK
+Extracting cabinet: impact32.exe
+  extracting fontinst.exe
+  extracting Impact.TTF
+  extracting fontinst.inf
+
+All done, no errors.
+wd97vwr32.exe: OK
+Extracting cabinet: wd97vwr32.exe
+  extracting license.txt
+  extracting viewer1.cab
+
+All done, no errors.
+Extracting cabinet: viewer1.cab
+  extracting tahoma.ttf
+
+All done, no errors.
+times32.exe: OK
+Extracting cabinet: times32.exe
+  extracting fontinst.inf
+  extracting Times.TTF
+  extracting Timesbd.TTF
+  extracting Timesbi.TTF
+  extracting Timesi.TTF
+  extracting FONTINST.EXE
+
+All done, no errors.
+trebuc32.exe: OK
+Extracting cabinet: trebuc32.exe
+  extracting FONTINST.EXE
+  extracting trebuc.ttf
+  extracting Trebucbd.ttf
+  extracting trebucbi.ttf
+  extracting trebucit.ttf
+  extracting fontinst.inf
+
+All done, no errors.
+verdan32.exe: OK
+Extracting cabinet: verdan32.exe
+  extracting fontinst.exe
+  extracting fontinst.inf
+  extracting Verdanab.TTF
+  extracting Verdanai.TTF
+  extracting Verdanaz.TTF
+  extracting Verdana.TTF
+
+All done, no errors.
+webdin32.exe: OK
+Extracting cabinet: webdin32.exe
+  extracting fontinst.exe
+  extracting Webdings.TTF
+  extracting fontinst.inf
+  extracting Licen.TXT
+
+All done, no errors.
+All fonts downloaded and installed.
+Downloading PowerPointViewer.exe...
+--2026-12-18 10:36:15--  https://downloads.sourceforge.net/mscorefonts2/PowerPointViewer.exe
+Resolving downloads.sourceforge.net (downloads.sourceforge.net)... 104.18.13.149, 104.18.12.149, 2606:4700::6812:c95, ...
+Connecting to downloads.sourceforge.net (downloads.sourceforge.net)|104.18.13.149|:443... connected.
+HTTP request sent, awaiting response... 301 Moved Permanently
+Location: https://downloads.sourceforge.net/project/mscorefonts2/cabs/PowerPointViewer.exe [following]
+--2026-12-18 10:36:15--  https://downloads.sourceforge.net/project/mscorefonts2/cabs/PowerPointViewer.exe
+Reusing existing connection to downloads.sourceforge.net:443.
+HTTP request sent, awaiting response... 302 Found
+Location: https://onboardcloud.dl.sourceforge.net/project/mscorefonts2/cabs/PowerPointViewer.exe?viasf=1&fid=c68b70648e3113e0&e=1797651375&st=ubDbXiXg636ddzVlcRP3hQ [following]
+--2026-12-18 10:36:16--  https://onboardcloud.dl.sourceforge.net/project/mscorefonts2/cabs/PowerPointViewer.exe?viasf=1&fid=c68b70648e3113e0&e=1797651375&st=ubDbXiXg636ddzVlcRP3hQ
+Resolving onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)... 202.79.180.253
+Connecting to onboardcloud.dl.sourceforge.net (onboardcloud.dl.sourceforge.net)|202.79.180.253|:443... connected.
+HTTP request sent, awaiting response... 200 OK
+Length: 27024112 (26M) [application/octet-stream]
+Saving to: ‘/tmp/mstt-cleartype.V6pkyY/PowerPointViewer.exe’
+
+          /tmp/mstt   0%[                    ]       0  --.-KB/s                        /tmp/mstt-   0%[                    ] 127.74K   518KB/s                       /tmp/mstt-c   1%[                    ] 335.74K   746KB/s                      /tmp/mstt-cl   1%[                    ] 479.74K   431KB/s                     /tmp/mstt-cle   2%[                    ] 735.74K   561KB/s                    /tmp/mstt-clea   4%[                    ]   1.03M   698KB/s                   /tmp/mstt-clear   5%[>                   ]   1.48M   886KB/s                  /tmp/mstt-cleart   6%[>                   ]   1.75M   855KB/s                 /tmp/mstt-clearty   8%[>                   ]   2.14M   679KB/s    eta 36s     /tmp/mstt-cleartyp   9%[>                   ]   2.37M   709KB/s    eta 36s    /tmp/mstt-cleartype  11%[=>                  ]   2.89M   814KB/s    eta 36s    tmp/mstt-cleartype.  13%[=>                  ]   3.39M   901KB/s    eta 36s    mp/mstt-cleartype.V  15%[==>                 ]   3.94M   973KB/s    eta 36s    p/mstt-cleartype.V6  17%[==>                 ]   4.48M  1.03MB/s    eta 21s    /mstt-cleartype.V6p  19%[==>                 ]   5.12M  1.12MB/s    eta 21s    mstt-cleartype.V6pk  22%[===>                ]   5.81M  1.22MB/s    eta 21s    stt-cleartype.V6pky  24%[===>                ]   6.42M  1.29MB/s    eta 21s    tt-cleartype.V6pkyY  27%[====>               ]   7.03M  1.40MB/s    eta 21s    t-cleartype.V6pkyY/  29%[====>               ]   7.50M  1.65MB/s    eta 13s    -cleartype.V6pkyY/P  31%[=====>              ]   8.00M  1.71MB/s    eta 13s    cleartype.V6pkyY/Po  33%[=====>              ]   8.75M  1.82MB/s    eta 13s    leartype.V6pkyY/Pow  35%[======>             ]   9.16M  1.81MB/s    eta 13s    eartype.V6pkyY/Powe  37%[======>             ]   9.61M  1.90MB/s    eta 13s    artype.V6pkyY/Power  39%[======>             ]  10.09M  2.43MB/s    eta 10s    rtype.V6pkyY/PowerP  41%[=======>            ]  10.72M  2.54MB/s    eta 10s    type.V6pkyY/PowerPo  42%[=======>            ]  11.01M  2.45MB/s    eta 10s    ype.V6pkyY/PowerPoi  44%[=======>            ]  11.53M  2.45MB/s    eta 10s    pe.V6pkyY/PowerPoin  45%[========>           ]  11.84M  2.45MB/s    eta 10s    e.V6pkyY/PowerPoint  46%[========>           ]  11.91M  2.32MB/s    eta 9s     .V6pkyY/PowerPointV  47%[========>           ]  12.28M  1.82MB/s    eta 9s     V6pkyY/PowerPointVi  51%[=========>          ]  13.26M  1.90MB/s    eta 8s     6pkyY/PowerPointVie  52%[=========>          ]  13.64M  1.85MB/s    eta 8s     pkyY/PowerPointView  54%[=========>          ]  14.05M  1.77MB/s    eta 8s     kyY/PowerPointViewe  55%[==========>         ]  14.34M  1.72MB/s    eta 8s     yY/PowerPointViewer  57%[==========>         ]  14.70M  1.71MB/s    eta 8s     Y/PowerPointViewer.  58%[==========>         ]  15.16M  1.65MB/s    eta 7s     /PowerPointViewer.e  60%[===========>        ]  15.59M  1.61MB/s    eta 7s     PowerPointViewer.ex  61%[===========>        ]  15.92M  1.61MB/s    eta 7s     owerPointViewer.exe  64%[===========>        ]  16.53M  1.63MB/s    eta 7s     werPointViewer.exe   66%[============>       ]  17.09M  1.69MB/s    eta 7s     erPointViewer.exe    68%[============>       ]  17.73M  1.72MB/s    eta 5s     rPointViewer.exe     70%[=============>      ]  18.23M  1.75MB/s    eta 5s     PointViewer.exe      72%[=============>      ]  18.62M  1.73MB/s    eta 5s     ointViewer.exe       74%[=============>      ]  19.23M  1.87MB/s    eta 5s     intViewer.exe        76%[==============>     ]  19.67M  2.34MB/s    eta 5s     ntViewer.exe         78%[==============>     ]  20.12M  2.18MB/s    eta 3s     tViewer.exe          79%[==============>     ]  20.41M  2.13MB/s    eta 3s     Viewer.exe           80%[===============>    ]  20.83M  2.14MB/s    eta 3s     iewer.exe            81%[===============>    ]  20.91M  1.97MB/s    eta 3s     ewer.exe             83%[===============>    ]  21.58M  2.01MB/s    eta 3s     wer.exe              84%[===============>    ]  21.77M  1.69MB/s    eta 3s     er.exe               85%[================>   ]  21.98M  1.57MB/s    eta 2s     r.exe                86%[================>   ]  22.31M  1.52MB/s    eta 2s     .exe                 88%[================>   ]  22.80M  1.45MB/s    eta 2s     exe                  89%[================>   ]  23.09M  1.39MB/s    eta 2s     xe                   91%[=================>  ]  23.53M  1.38MB/s    eta 2s     e                    93%[=================>  ]  24.16M  1.41MB/s    eta 1s                          95%[==================> ]  24.59M  1.43MB/s    eta 1s                       /  97%[==================> ]  25.02M  1.36MB/s    eta 1s                      /t  99%[==================> ]  25.56M  1.41MB/s    eta 1s     /tmp/mstt-cleartype 100%[===================>]  25.77M  1.37MB/s    in 16s     
+
+2026-12-18 10:36:32 (1.61 MB/s) - ‘/tmp/mstt-cleartype.V6pkyY/PowerPointViewer.exe’ saved [27024112/27024112]
+
+Extracting ClearType fonts...
+ppviewer.cab: WARNING; possible 6912 extra bytes at end of file.
+Updating font cache...
+ClearType fonts installed.
+Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+Processing triggers for man-db (2.13.1-1build1) ...
+Processing triggers for fontconfig (2.17.1-3ubuntu1) ...

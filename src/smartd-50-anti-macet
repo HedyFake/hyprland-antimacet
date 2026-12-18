@@ -1,0 +1,9 @@
+#!/bin/sh
+# [anti-macet 2026-12-18] Teruskan peringatan smartd ke pengawas anti-macet supaya
+# muncul sebagai notifikasi di layar (bukan hanya surel ke root). Hanya menulis satu
+# baris ke /run/anti-macet (RAM); tidak menyentuh disk atau mengubah apa pun.
+d=/run/anti-macet
+[ -d "$d" ] || exit 0
+pesan=$(printf '%s' "${SMARTD_MESSAGE:-tanpa pesan}" | tr '\t\n' '  ' | cut -c1-400)
+printf '%s\t%s\t%s\n' "$(date +%s)" "${SMARTD_FAILTYPE:-?}" "$pesan" >> "$d/smartd-masuk.txt"
+exit 0

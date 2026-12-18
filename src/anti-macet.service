@@ -1,0 +1,23 @@
+# [anti-macet 2026-12-18] Pengawas log kernel: notifikasi di layar bila SSD, GPU,
+# atau RAM bermasalah. Berjalan sejak boot dan tinggal di RAM.
+# Matikan: sudo systemctl disable --now anti-macet.service
+[Unit]
+Description=Anti-macet: pengawas SSD, GPU, dan RAM (notifikasi di layar)
+Documentation=file:/home/hedy/anti-macet/PANDUAN.md
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I /usr/local/lib/anti-macet/anti-macet.py --pengguna hedy
+Restart=always
+RestartSec=5
+# Tetap di RAM (tidak bisa "tertukar" ke SSD) dan dilindungi saat RAM penuh.
+LimitMEMLOCK=infinity
+OOMScoreAdjust=-900
+MemoryMax=200M
+# Batasi apa yang boleh diubah layanan ini.
+ProtectSystem=full
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

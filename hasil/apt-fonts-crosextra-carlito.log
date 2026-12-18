@@ -1,0 +1,23 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following packages were automatically installed and are no longer required:
+  gir1.2-javascriptcoregtk-6.0 gir1.2-webkit-6.0 mesa-va-drivers
+  mesa-vdpau-drivers xserver-xorg-core xserver-xorg-legacy
+Use 'apt autoremove' to remove them.
+Suggested packages:
+  fonts-crosextra-caladea
+The following NEW packages will be installed:
+  fonts-crosextra-carlito
+0 upgraded, 1 newly installed, 0 to remove and 4 not upgraded.
+Need to get 811 kB of archives.
+After this operation, 2761 kB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu resolute/universe amd64 fonts-crosextra-carlito all 20230309-2 [811 kB]
+Fetched 811 kB in 2s (479 kB/s)
+Selecting previously unselected package fonts-crosextra-carlito.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 295547 files and directories currently installed.)
+Preparing to unpack .../fonts-crosextra-carlito_20230309-2_all.deb ...
+Unpacking fonts-crosextra-carlito (20230309-2) ...
+Setting up fonts-crosextra-carlito (20230309-2) ...
+Processing triggers for fontconfig (2.17.1-3ubuntu1) ...

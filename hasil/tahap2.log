@@ -1,0 +1,69 @@
+### anti-macet Tahap 2 - 2026-12-18 08:45:20
+
+== 1. GRUB: SSD tanpa hemat daya SATA (LPM) dan tanpa NCQ ==
+  cadangan dibuat: /etc/default/grub.bak-anti-macet
+  GRUB_CMDLINE_LINUX_DEFAULT="quiet splash libata.force=nolpm,noncq"
+  | Sourcing file `/etc/default/grub'
+  | Sourcing file `/etc/default/grub.d/kdump-tools.cfg'
+  | Generating grub configuration file ...
+  | Found linux image: /boot/vmlinuz-7.0.0-48-generic
+  | Found initrd image: /boot/initrd.img-7.0.0-48-generic
+  | Found linux image: /boot/vmlinuz-7.0.0-44-generic
+  | Found initrd image: /boot/initrd.img-7.0.0-44-generic
+  | Found memtest86+ 64bit EFI image: /boot/mt86+x64
+  | Found memtest86+ 32bit EFI image: /boot/mt86+ia32
+  | Found memtest86+ 64bit image: /boot/mt86+x64
+  | Found memtest86+ 32bit image: /boot/mt86+ia32
+  | Warning: os-prober will not be executed to detect other bootable partitions.
+  | Systems on them will not be added to the GRUB boot configuration.
+  | Check GRUB_DISABLE_OS_PROBER documentation entry.
+  | Adding boot menu entry for UEFI Firmware Settings ...
+  | done
+  [OK] update-grub selesai; 3 baris boot memuat parameter baru (aktif setelah restart)
+
+== 2. earlyoom menggantikan systemd-oomd ==
+  | Ada:4 http://archive.ubuntu.com/ubuntu resolute-updates InRelease
+  | Ada:5 https://ppa.launchpadcontent.net/cppiber/hyprland/ubuntu resolute InRelease
+  | Reading package lists...
+  | Unpacking earlyoom (1.9.0-1) ...
+  | Sedang menata earlyoom (1.9.0-1) ... 
+  | Created symlink '/etc/systemd/system/multi-user.target.wants/earlyoom.service' → '/usr/lib/systemd/system/earlyoom.service'.
+  | Processing triggers for man-db (2.13.1-1build1) ...
+  [OK] earlyoom terpasang: versi 1.9.0-1
+  cadangan dibuat: /etc/default/earlyoom.bak-anti-macet
+  [OK] earlyoom aktif
+  | mem total: 14934 MiB, user mem total: 14116 MiB, swap total: 4095 MiB
+  | sending SIGTERM when mem avail <= 10.00% and swap free <= 10.00%,
+  | Preferring to kill process names that match regex '^(chrome|chromium|Web Content|Isolated Web Co)$'
+  | Will avoid killing process names that match regex '^(Hyprland|Xwayland|Xorg|sddm|sddm-helper|sddm-greeter.*|kitty|waybar|swaync|hypridle|hyprlock|pipewire|pipewire-pulse|wireplumber|systemd|systemd-.*|dbus-daemon|dbus-broker.*|polkitd|xfce-polkit|NetworkManager|wpa_supplicant|earlyoom|anti-macet.*)$'
+  | mem total: 14934 MiB, user mem total: 14133 MiB, swap total: 4095 MiB
+  | sending SIGTERM when mem avail <=  5.00% and swap free <= 50.00%,
+  systemd-oomd sekarang: inactive / masked
+
+== 3. Kunci GPU kedua (R7 M440) dari aplikasi ==
+  setelah aturan udev: crw------- root:root /dev/dri/card3
+  [OK] /dev/dri/card3 terkunci (crw------- root:root), hedy tidak bisa membukanya
+  setelah aturan udev: crw------- root:root /dev/dri/renderD131
+  [OK] /dev/dri/renderD131 terkunci (crw------- root:root), hedy tidak bisa membukanya
+  GPU utama: crw-rw---- root:render /dev/dri/renderD128
+  [GAGAL] GPU utama tidak bisa dibuka hedy (seharusnya bisa!)
+
+== 4. UPower: shutdown aman saat baterai kritis ==
+  aksi baterai kritis menurut UPower: s "PowerOff"
+  [OK] laptop akan shutdown sendiri saat baterai 4%
+
+== 5. smartmontools + laporan lengkap SSD ==
+  | Created symlink '/etc/systemd/system/smartd.service' → '/usr/lib/systemd/system/smartmontools.service'.
+  | Created symlink '/etc/systemd/system/multi-user.target.wants/smartmontools.service' → '/usr/lib/systemd/system/smartmontools.service'.
+  | Processing triggers for man-db (2.13.1-1build1) ...
+  [OK] laporan disimpan: /home/hedy/anti-macet/hasil/smartctl-x.txt (kode keluar smartctl: 64)
+  | SMART overall-health self-assessment test result: PASSED
+
+### Selesai 08:45:59. Langkah gagal: 1
+### Daftar perubahan (untuk uninstall.sh): /var/lib/anti-macet/perubahan.txt
+  - grub /etc/default/grub
+  - paket earlyoom
+  - mask systemd-oomd
+  - file /etc/udev/rules.d/72-anti-macet-gpu-kedua.rules
+  - file /etc/UPower/UPower.conf.d/90-anti-macet.conf
+  - paket smartmontools

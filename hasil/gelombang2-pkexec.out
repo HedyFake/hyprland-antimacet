@@ -1,0 +1,78 @@
+=== Gelombang 2 anti-macet: 2026-12-18 10:34:55 ===
+
+--- [10:34:55] 1. Pasang Segarkan ---
+  [OK]    segarkan 1.1 (2026-12-18)
+
+--- [10:34:55] 2. Pasang dan nyalakan layanan anti-macet ---
+Created symlink '/etc/systemd/system/multi-user.target.wants/anti-macet.service' → '/etc/systemd/system/anti-macet.service'.
+  [OK]    layanan aktif, otomatis sejak boot: enabled
+    ● anti-macet.service - Anti-macet: pengawas SSD, GPU, dan RAM (notifikasi di layar)
+         Loaded: loaded (/etc/systemd/system/anti-macet.service; enabled; preset: enabled)
+         Active: active (running) since Fri 2026-12-18 10:34:57 WIB; 1s ago
+     Invocation: d5c282b2f40d447f8c1974eebe98efbd
+           Docs: file:/home/hedy/anti-macet/PANDUAN.md
+       Main PID: 135396 (anti-macet)
+          Tasks: 6 (limit: 14497)
+         Memory: 29.3M (max: 200M, available: 170.6M, peak: 29.5M)
+            CPU: 395ms
+         CGroup: /system.slice/anti-macet.service
+                 ├─135396 /usr/bin/python3 -I /usr/local/lib/anti-macet/anti-macet.py --pengguna hedy
+                 └─135414 /usr/bin/python3 -I /usr/local/lib/anti-macet/anti-macet.py --anak-notif
+    
+    Dec 18 10:34:57 hedy.go.id systemd[1]: Started anti-macet.service - Anti-macet: pengawas SSD, GPU, dan RAM (notifikasi di layar).
+
+--- [10:34:58] 3. Uji jalur notifikasi lewat log kernel ---
+  [info]  status: {"versi": "1.0 (2026-12-18)", "disk_nama": "sda", "ata": "ata2", "pid": 135396, "mode_uji": false}
+  [OK]    baris uji tertangkap: 1 kali, terakhir: anti-macet-uji: tes jalur notifikasi (gelombang 2)
+  [info]  anti-macet pid 135396, pengguna root, RSS 25228 KB, VmLck: 91120 kB
+  [info]  anti-macet-ntf pid 135414, pengguna hedy, RSS 33136 KB, VmLck: 208024 kB
+  [OK]    proses notifikasi berjalan sebagai pengguna biasa
+
+--- [10:35:02] 4. Sambungkan peringatan SMART ke pengawas ---
+  [info]  akan dijalankan smartd: /etc/smartmontools/run.d/10mail
+  [info]  akan dijalankan smartd: /etc/smartmontools/run.d/50-anti-macet
+  [OK]    kait smartd menulis: 1797564902	EmailTest	Uji jalur smartd ke anti-macet (gelombang 2)
+  [info]  pengawas membacanya dalam 30 detik dan menampilkan notifikasi 'Tes peringatan SMART'
+
+--- [10:35:02] 5. earlyoom: perbarui daftar program yang dilindungi ---
+  [OK]    earlyoom aktif dengan daftar baru
+    mem total: 14934 MiB, user mem total: 13779 MiB, swap total: 4095 MiB
+    sending SIGTERM when mem avail <=  5.00% and swap free <= 50.00%,
+            SIGKILL when mem avail <=  2.50% and swap free <= 25.00%
+    mem avail: 12380 of 13780 MiB (89.84%), swap free: 4095 of 4095 MiB (100.00%)
+
+--- [10:35:04] 6. Dock bawah dimatikan permanen ---
+  [OK]    dock tidak bisa dijalankan lagi (kembalikan: mv /usr/local/bin/nwg-dock-hyprland.bak-anti-macet /usr/local/bin/nwg-dock-hyprland && chmod 755 /usr/local/bin/nwg-dock-hyprland)
+
+--- [10:35:04] 7a. Sumber paket resmi OnlyOffice (kunci diperiksa sidik jarinya) ---
+  [OK]    kunci cocok (E09CA29F6E178040EF22B4098320CA65CB2DE8E5), sumber ditambahkan
+
+--- [10:35:04] 7b. apt-get update ---
+Hit:1 https://dl.google.com/linux/chrome-stable/deb stable InRelease
+Get:2 https://download.onlyoffice.com/repo/debian squeeze InRelease [10.7 kB]
+Get:3 https://download.onlyoffice.com/repo/debian squeeze/main amd64 Packages [68.3 kB]
+Hit:4 http://archive.ubuntu.com/ubuntu resolute InRelease
+Get:5 http://security.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+Hit:6 http://archive.ubuntu.com/ubuntu resolute-updates InRelease
+Hit:7 https://ppa.launchpadcontent.net/cppiber/hyprland/ubuntu resolute InRelease
+Get:8 http://security.ubuntu.com/ubuntu resolute-security/main Sources [258 kB]
+Get:9 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages [863 kB]
+Fetched 1337 kB in 2s (556 kB/s)
+Reading package lists...
+
+--- [10:35:08] 7c. Perekam layar, inotify-tools, font pengganti font Word ---
+  [info]  lisensi (EULA) font Microsoft disetujui otomatis atas nama pengguna
+  [OK]    wf-recorder 0.6.0-1build1
+  [OK]    inotify-tools 4.25.9.0-1
+  [OK]    fonts-crosextra-carlito 20230309-2
+  [OK]    fonts-crosextra-caladea 20200211-2
+  [OK]    ttf-mscorefonts-installer 3.8.2
+
+--- [10:36:40] 7d. OnlyOffice Desktop Editors (unduhan besar, beberapa menit) ---
+  [OK]    onlyoffice-desktopeditors 10.0.0-169
+
+--- [10:38:47] Ringkasan ---
+  [info]  anti-macet, earlyoom: active active
+  [info]  berkas font kompatibel Word: 25
+=== SELESAI 2026-12-18 10:38:47 ===
+PKEXEC_SELESAI kode=0

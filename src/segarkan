@@ -1,0 +1,1395 @@
+#!/usr/bin/python3 -I
+# -*- coding: utf-8 -*-
+# =============================================================================
+#  segarkan — tombol "Segarkan" anti-macet
+#  Dipanggil dari: Super+R, tombol di Waybar, atau ketik `segarkan` di terminal
+#  maupun layar teks (Ctrl+Alt+F3).
+#
+#  Urutan kerja:
+#   1. Cek disk dulu. Hanya membaca /proc, /sys, dan /run (semuanya di RAM),
+#      jadi pengecekan ini tidak macet walau SSD bermasalah. Kalau disk terkunci
+#      baca-saja atau log kernel mencatat error disk: MENU DARURAT
+#      (cadangkan ke flashdisk, salin log ke flashdisk, restart dengan konfirmasi).
+#   2. Tampilkan 5 aplikasi paling berat + aplikasi yang tidak merespons.
+#   3. Tutup aplikasi pilihan: SIGTERM, tunggu 5 detik, lalu tawarkan SIGKILL
+#      (dengan peringatan pekerjaan yang belum disimpan akan hilang).
+#   4. Segarkan tampilan: muat ulang Hyprland, nyalakan ulang Waybar.
+#   5. Ringkasan RAM/CPU sebelum dan sesudah.
+#  Tambahan: `segarkan --perbaiki-zsh` memperbaiki riwayat zsh yang rusak.
+#
+#  Tidak pernah menjalankan fsck, remount, mkfs, dd, atau restart tanpa izin.
+#  Lihat `segarkan --bantuan`.
+# =============================================================================
+import fcntl
+import glob
+import html
+import json
+import os
+import pwd
+import re
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+VERSI = "1.1 (2026-12-18)"
+TERPASANG = "/usr/local/bin/segarkan"
+PENGAWAS_DIR = "/run/anti-macet"
+# ANTI_MACET_STATUS hanya untuk uji simulasi (menunjuk status pengawas uji).
+STATUS_PENGAWAS = os.environ.get("ANTI_MACET_STATUS", PENGAWAS_DIR + "/status.json")
+USB_DIR = "/run/usb"
+CLK = os.sysconf("SC_CLK_TCK")
+NCPU = os.cpu_count() or 1
+UID = os.getuid()
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{UID}"
+HOME = os.path.expanduser("~")
+SKRIP_HYPR = os.path.join(HOME, ".config/hypr/scripts")
+MODE_RINGAN = os.path.join(HOME, ".config/hypr/UserScripts/ModeRingan.sh")
+FLAG_RINGAN = os.path.join(HOME, ".local/state/anti-macet/mode-ringan")
+KECUALIKAN = [".cache/", "node_modules/", "build/"]
+FS_LINUX = {"ext4", "ext3", "ext2", "btrfs", "xfs", "f2fs"}
+FS_USB = FS_LINUX | {"vfat", "exfat", "ntfs", "ntfs3"}
+DEVNULL = subprocess.DEVNULL
+
+# Proses inti sesi: tidak ditawarkan untuk ditutup (nama comm, maks 15 huruf).
+INTI = re.compile(
+    r"^(Hyprland|start-hyprland|Xwayland|systemd|\(sd-pam\)|dbus-daemon|dbus-broker.*|"
+    r"pipewire.*|wireplumber|xdg-desktop-por.*|xdg-document-po|xdg-permission-|"
+    r"gnome-keyring-d|gdm.*|sddm.*|xfce-polkit|polkit.*|swaync.*|waybar.*|hypridle|"
+    r"hyprlock|awww-daemon|swww-daemon|at-spi.*|gvfs.*|segarkan|rofi|anti-macet.*|"
+    r"earlyoom|hyprland-dialog)$")
+# Proses yang menaungi banyak aplikasi; pengelompokan berhenti di sini.
+WADAH = {"systemd", "start-hyprland", "Hyprland", "gdm-wayland-ses", "gdm-session-wor"}
+CANGKANG = {"sh", "bash", "dash", "zsh", "fish"}
+NAMA_RAMAH = [
+    (r"^(WhatsApp|chrome-web\.whatsapp\.com.*)$", "WhatsApp"),
+    (r"(?i)^(google-chrome|chrome)$", "Google Chrome"),
+    (r"^kitty$", "Terminal (kitty)"),
+    (r"(?i)onlyoffice|desktopeditors", "OnlyOffice"),
+    (r"(?i)^(org\.gnome\.nautilus|nautilus)$", "File (Nautilus)"),
+    (r"(?i)^thunar$", "File (Thunar)"),
+    (r"(?i)^(code|code-oss)$", "VS Code"),
+    (r"(?i)firefox", "Firefox"),
+    (r"(?i)^perekam-layar$|^wf-recorder$", "Perekam Layar"),
+    (r"^gjs$", "AGS (panel KooL, gjs)"),
+]
+
+
+# -----------------------------------------------------------------------------
+#  Utilitas umum
+# -----------------------------------------------------------------------------
+def jalankan(cmd, timeout=10, masukan=None, env=None):
+    """Jalankan perintah dengan batas waktu. Tidak pernah menunggu selamanya:
+    proses yang macet di disk (status D) ditinggal, bukan ditunggu."""
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE if masukan is not None else DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    except OSError as e:
+        return subprocess.CompletedProcess(cmd, 127, "", str(e))
+    try:
+        out, err = p.communicate(masukan.encode() if masukan is not None else None, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        try:
+            out, err = p.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            out, err = b"", b""
+        return subprocess.CompletedProcess(cmd, 124, out.decode("utf-8", "replace"),
+                                           err.decode("utf-8", "replace") + "\n(batas waktu habis)")
+    return subprocess.CompletedProcess(cmd, p.returncode, out.decode("utf-8", "replace"),
+                                       err.decode("utf-8", "replace"))
+
+
+def ukuran(b):
+    if b >= 1024 ** 3:
+        return f"{b / 1024 ** 3:.1f} GB".replace(".", ",")
+    if b >= 1024 ** 2:
+        return f"{b / 1024 ** 2:.0f} MB"
+    return f"{b / 1024:.0f} KB"
+
+
+def potong(teks, n):
+    teks = " ".join(str(teks).split())
+    return teks if len(teks) <= n else teks[: n - 1] + "…"
+
+
+def catat(pesan):
+    try:
+        d = os.path.join(RUNTIME, "anti-macet")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "segarkan.log"), "a") as f:
+            f.write(time.strftime("%F %T ") + pesan + "\n")
+    except OSError:
+        pass
+
+
+def siapkan_env():
+    """Di layar teks (TTY) variabel Hyprland/Wayland tidak ada: cari sendiri."""
+    os.environ.setdefault("XDG_RUNTIME_DIR", RUNTIME)
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        calon = []
+        for s in glob.glob(RUNTIME + "/hypr/*/.socket.sock"):
+            try:
+                calon.append((os.path.getmtime(s), s.split("/")[-2]))
+            except OSError:
+                pass
+        if calon:
+            os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = max(calon)[1]
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        for s in sorted(glob.glob(RUNTIME + "/wayland-[0-9]*")):
+            try:
+                if not s.endswith(".lock") and stat.S_ISSOCK(os.stat(s).st_mode):
+                    os.environ["WAYLAND_DISPLAY"] = os.path.basename(s)
+                    break
+            except OSError:
+                pass
+    os.environ.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={RUNTIME}/bus")
+
+
+def jalur_diri():
+    """Untuk pkexec/sudo selalu pakai salinan milik root yang terpasang."""
+    if os.path.exists(TERPASANG):
+        return TERPASANG
+    return os.path.realpath(sys.argv[0])
+
+
+# -----------------------------------------------------------------------------
+#  Tampilan: rofi (grafis) atau teks (terminal / TTY)
+# -----------------------------------------------------------------------------
+class UI:
+    def __init__(self, gui):
+        self.gui = gui
+
+    def pilih(self, judul, pesan, opsi, merah=(), aktif=()):
+        """Kembalikan nomor pilihan (mulai 0) atau None bila dibatalkan."""
+        if not opsi:
+            return None
+        if self.gui:
+            lebar = min(100, max(46, max(len(o) for o in opsi) + 8, len(pesan or "") // 3))
+            args = ["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", judul,
+                    "-theme-str",
+                    f"window {{ width: {lebar}ch; }} listview {{ lines: {min(len(opsi), 15)}; "
+                    f"fixed-height: false; scrollbar: false; }}"]
+            if pesan:
+                args += ["-mesg", html.escape(pesan)]
+            if merah:
+                args += ["-u", ",".join(map(str, merah))]
+            if aktif:
+                args += ["-a", ",".join(map(str, aktif))]
+            r = jalankan(args, timeout=900, masukan="\n".join(opsi))
+            s = r.stdout.strip()
+            if r.returncode != 0 or not s.isdigit():
+                return None
+            i = int(s)
+            return i if 0 <= i < len(opsi) else None
+        print()
+        print("=" * 64)
+        print(judul)
+        if pesan:
+            print(pesan)
+        print("-" * 64)
+        for n, o in enumerate(opsi, 1):
+            tanda = " <<" if (n - 1) in merah else ""
+            print(f" {n:2d}. {o}{tanda}")
+        print("  0. Batal / kembali")
+        while True:
+            try:
+                s = input("Ketik nomor lalu Enter: ").strip()
+            except EOFError:
+                return None
+            if s in ("", "0"):
+                return None
+            if s.isdigit() and 1 <= int(s) <= len(opsi):
+                return int(s) - 1
+            print("Nomor tidak dikenal, coba lagi.")
+
+    def konfirmasi(self, judul, pesan, ya, tidak="Batal"):
+        return self.pilih(judul, pesan, [ya, tidak]) == 0
+
+    def info(self, judul, pesan):
+        if self.gui:
+            jalankan(["rofi", "-e", f"{judul}\n\n{pesan}"], timeout=900)
+        else:
+            print()
+            print("=" * 64)
+            print(judul)
+            print(pesan)
+            try:
+                input("(tekan Enter untuk lanjut) ")
+            except EOFError:
+                pass
+
+    def kabar(self, judul, pesan, penting=False):
+        if self.gui:
+            jalankan(["notify-send", "-a", "Segarkan", "-u", "critical" if penting else "normal",
+                      judul, pesan], timeout=5)
+        else:
+            print(f"\n[{judul}] {pesan}")
+
+
+# -----------------------------------------------------------------------------
+#  Membaca keadaan sistem (semua dari /proc dan /sys = RAM)
+# -----------------------------------------------------------------------------
+def baca_proc():
+    hasil = {}
+    for nama in os.listdir("/proc"):
+        if not nama.isdigit():
+            continue
+        pid = int(nama)
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as f:
+                s = f.read().decode("utf-8", "replace")
+            uid = os.stat(f"/proc/{pid}").st_uid
+        except OSError:
+            continue
+        a, b = s.find("("), s.rfind(")")
+        bagian = s[b + 2:].split()
+        try:
+            hasil[pid] = {"pid": pid, "comm": s[a + 1:b], "state": bagian[0],
+                          "ppid": int(bagian[1]), "ticks": int(bagian[11]) + int(bagian[12]),
+                          "start": int(bagian[19]), "uid": uid}
+        except (IndexError, ValueError):
+            pass
+    return hasil
+
+
+def cpu_total():
+    with open("/proc/stat") as f:
+        v = [int(x) for x in f.readline().split()[1:9]]
+    return sum(v), v[3] + v[4]
+
+
+def meminfo():
+    m = {}
+    with open("/proc/meminfo") as f:
+        for ln in f:
+            k, v = ln.split(":", 1)
+            m[k] = int(v.split()[0]) * 1024
+    return m
+
+
+def psi(jenis):
+    try:
+        with open(f"/proc/pressure/{jenis}") as f:
+            for ln in f:
+                if ln.startswith("some"):
+                    return float(ln.split()[1].split("=")[1])
+    except (OSError, IndexError, ValueError):
+        pass
+    return 0.0
+
+
+def rss_anon(pid):
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            for ln in f:
+                if ln.startswith("RssAnon:"):
+                    return int(ln.split()[1]) * 1024
+    except OSError:
+        pass
+    return 0
+
+
+def ambil_cuplikan(jeda=0.6):
+    t0, p0, c0 = time.monotonic(), baca_proc(), cpu_total()
+    time.sleep(jeda)
+    t1, p1, c1 = time.monotonic(), baca_proc(), cpu_total()
+    dt = max(t1 - t0, 0.05)
+    for pid, p in p1.items():
+        q = p0.get(pid)
+        if q and q["start"] == p["start"]:
+            p["cpu"] = max(0.0, (p["ticks"] - q["ticks"]) / CLK / dt * 100.0 / NCPU)
+            p["state0"] = q["state"]
+        else:
+            p["cpu"], p["state0"] = 0.0, p["state"]
+    dtot, didle = c1[0] - c0[0], c1[1] - c0[1]
+    return {"proc": p1, "cpu": 100.0 * (1 - didle / dtot) if dtot > 0 else 0.0,
+            "mem": meminfo(), "psi_mem": psi("memory"), "psi_io": psi("io")}
+
+
+def ram_terpakai(cup):
+    return cup["mem"]["MemTotal"] - cup["mem"]["MemAvailable"]
+
+
+def jendela():
+    r = jalankan(["hyprctl", "clients", "-j"], timeout=3)
+    try:
+        return json.loads(r.stdout) if r.returncode == 0 else []
+    except ValueError:
+        return []
+
+
+def dialog_anr(proc):
+    """Hyprland memunculkan hyprland-dialog saat aplikasi tidak menjawab."""
+    teks = []
+    for p in proc.values():
+        if p["comm"].startswith("hyprland-dialo"):
+            try:
+                with open(f"/proc/{p['pid']}/cmdline", "rb") as f:
+                    t = f.read().replace(b"\0", b" ").decode("utf-8", "replace")
+            except OSError:
+                continue
+            if re.search(r"(?i)respond|merespons", t):
+                teks.append(t)
+    return teks
+
+
+# -----------------------------------------------------------------------------
+#  Langkah 1: cek disk (tanpa menyentuh SSD)
+# -----------------------------------------------------------------------------
+def disk_sistem():
+    """Nama disk tempat / berada, dari /proc/self/mountinfo + /sys."""
+    try:
+        with open("/proc/self/mountinfo") as f:
+            for ln in f:
+                b = ln.split()
+                if b[4] == "/":
+                    nyata = os.path.realpath(f"/sys/dev/block/{b[2]}")
+                    if os.path.exists(os.path.join(nyata, "partition")):
+                        nyata = os.path.dirname(nyata)
+                    return os.path.basename(nyata)
+    except OSError:
+        pass
+    return "sda"
+
+
+def cek_disk(simulasi=False):
+    nama = disk_sistem()
+    hasil = {"status": "aman", "alasan": [], "nama_disk": nama, "pengawas": True}
+    try:
+        with open("/proc/self/mounts") as f:
+            for ln in f:
+                b = ln.split()
+                if b[1] in ("/", "/home") and "ro" in b[3].split(","):
+                    hasil["status"] = "bahaya"
+                    hasil["alasan"].append(f"Sistem file {b[1]} terkunci baca-saja (read-only)")
+    except OSError:
+        pass
+    try:
+        with open(f"/sys/block/{nama}/device/state") as f:
+            st = f.read().strip()
+        if st != "running":
+            hasil["status"] = "bahaya"
+            hasil["alasan"].append(f"SSD ({nama}) berstatus '{st}' — kemungkinan terputus")
+    except OSError:
+        hasil["status"] = "bahaya"
+        hasil["alasan"].append(f"SSD ({nama}) tidak terlihat oleh sistem")
+    try:
+        with open(STATUS_PENGAWAS) as f:
+            sp = json.load(f)
+        d = sp.get("disk", {})
+        n, akhir = int(d.get("jumlah", 0)), float(d.get("terakhir", 0))
+        if n:
+            menit = (time.time() - akhir) / 60
+            teks = f"Log kernel mencatat {n} error disk, terakhir {menit:.0f} menit lalu"
+            if d.get("baris"):
+                teks += f": {potong(d['baris'], 90)}"
+            if menit <= 60:
+                hasil["status"] = "bahaya"
+            elif hasil["status"] == "aman":
+                hasil["status"] = "peringatan"
+            hasil["alasan"].append(teks)
+    except (OSError, ValueError):
+        hasil["pengawas"] = False
+    if simulasi:
+        hasil["status"] = "bahaya"
+        hasil["alasan"].insert(0, "SIMULASI: pura-pura SSD bermasalah (disk asli baik-baik saja)")
+    return hasil
+
+
+def label_disk(d):
+    s = {"aman": "AMAN", "peringatan": "PERINGATAN", "bahaya": "BAHAYA"}[d["status"]]
+    if not d["pengawas"] and d["status"] == "aman":
+        s += " (pengawas anti-macet tidak aktif)"
+    return s
+
+
+# -----------------------------------------------------------------------------
+#  Langkah 2: susun daftar aplikasi
+# -----------------------------------------------------------------------------
+def nama_ramah(kelas, judul, comm):
+    for pola, nama in NAMA_RAMAH:
+        if re.search(pola, kelas or "") or re.search(pola, comm or ""):
+            return nama
+    return kelas or comm or "?"
+
+
+def nama_proses(p):
+    """(nama tampilan, bobot): program biasa 2, skrip shell 1, pembantu/shell 0."""
+    comm = p["comm"]
+    if comm in ("sleep", "cat", "tail", "timeout", "inotifywait"):
+        return None, 0
+    if comm not in CANGKANG and len(comm) < 15:
+        return comm, 2
+    try:
+        with open(f"/proc/{p['pid']}/cmdline", "rb") as f:
+            args = [x.decode("utf-8", "replace") for x in f.read().split(b"\0") if x]
+    except OSError:
+        args = []
+    if comm in CANGKANG:
+        if len(args) > 1 and not args[1].startswith("-"):
+            return os.path.basename(args[1]), 1
+        return None, 0
+    return (os.path.basename(args[0]) if args else comm), 2
+
+
+def susun_aplikasi(cup):
+    proc = cup["proc"]
+    anak = {}
+    for p in proc.values():
+        anak.setdefault(p["ppid"], []).append(p["pid"])
+    diri, leluhur = os.getpid(), set()
+    x = diri
+    while x in proc and x > 1:
+        leluhur.add(x)
+        x = proc[x]["ppid"]
+    anr = dialog_anr(proc)
+
+    milik, grup = {}, []
+
+    def buat(anggota, **kw):
+        g = {"anggota": [(x, proc[x]["start"]) for x in anggota],
+             "cpu": sum(proc[x].get("cpu", 0.0) for x in anggota),
+             "ram": sum(rss_anon(x) for x in anggota),
+             "beku": [x for x in anggota if proc[x]["state"] in "Tt"],
+             "tunggu": [x for x in anggota if proc[x]["state"] == "D" and proc[x]["state0"] == "D"],
+             "anr": False, "diri": bool(set(anggota) & leluhur)}
+        g.update(kw)
+        g["inti"] = bool(INTI.match(proc[g["akar"]]["comm"])) or g["diri"]
+        return g
+
+    # a) aplikasi berjendela: jendela + semua turunannya
+    per_pid = {}
+    for w in jendela():
+        pid = w.get("pid") or 0
+        if pid > 1 and pid in proc:
+            per_pid.setdefault(pid, []).append(w)
+    akar = set(per_pid)
+    for pid, ws in per_pid.items():
+        anggota, tumpuk = [], [pid]
+        while tumpuk:
+            x = tumpuk.pop()
+            if x in milik or (x != pid and x in akar):
+                continue
+            milik[x] = len(grup)
+            anggota.append(x)
+            tumpuk.extend(anak.get(x, []))
+        w = next((w for w in ws if w.get("focusHistoryID") == 0), ws[0])
+        kelas = w.get("class") or w.get("initialClass") or ""
+        g = buat(anggota, akar=pid, jendela=True, kelas=kelas, judul=w.get("title") or "",
+                 nama=nama_ramah(kelas, w.get("title"), proc[pid]["comm"]))
+        for t in anr:
+            if (g["judul"] and g["judul"][:30] in t) or (kelas and kelas in t):
+                g["anr"] = True
+        grup.append(g)
+
+    # b) proses milik pengguna tanpa jendela, dikelompokkan per leluhur
+    kel = {}
+    for pid, p in proc.items():
+        if pid in milik or p["uid"] != UID:
+            continue
+        a = pid
+        while True:
+            pp = proc.get(proc[a]["ppid"])
+            if not pp or pp["uid"] != UID or pp["comm"] in WADAH or pp["pid"] in milik:
+                break
+            a = pp["pid"]
+        kel.setdefault(a, []).append(pid)
+    for a, anggota in kel.items():
+        nilai = {x: nama_proses(proc[x]) for x in anggota}
+        utama = max(anggota, key=lambda x: (nilai[x][1], proc[x].get("cpu", 0), rss_anon(x)))
+        comm = proc[utama]["comm"]
+        nama = nilai[utama][0] or comm
+        g = buat(anggota, akar=a, jendela=False, kelas="", judul="",
+                 nama=nama_ramah("", "", comm) if nama == comm else nama)
+        if comm == "chrome":
+            g["nama"] = "Google Chrome (latar belakang)"
+        if INTI.match(comm):
+            g["inti"] = True
+        grup.append(g)
+
+    # c) proses sistem (root) yang sibuk: hanya diinformasikan
+    sistem = sorted((p for p in proc.values() if p["uid"] != UID and p.get("cpu", 0) >= 15),
+                    key=lambda p: -p["cpu"])[:3]
+    return grup, sistem
+
+
+def urutkan(cup, grup):
+    m = cup["mem"]
+    tekanan = m["MemAvailable"] / m["MemTotal"] < 0.20 or cup["psi_mem"] > 10
+    macet = [g for g in grup if (g["beku"] or g["tunggu"] or g["anr"]) and not g["diri"]]
+    biasa = [g for g in grup if g not in macet and not g["inti"]]
+    biasa.sort(key=lambda g: (g["ram"], g["cpu"]) if tekanan else (g["cpu"], g["ram"]), reverse=True)
+    return macet, biasa[:5], tekanan
+
+
+def baris_grup(g):
+    tanda = ""
+    if g["beku"]:
+        tanda = "[BEKU] "
+    elif g["anr"]:
+        tanda = "[TIDAK MERESPONS] "
+    elif g["tunggu"]:
+        tanda = "[MENUNGGU DISK/GPU] "
+    nama = g["nama"]
+    if g["judul"] and g["judul"] != nama:
+        nama += " — " + potong(g["judul"], 38)
+    s = f"{tanda}{nama} | CPU {g['cpu']:.0f}% | RAM {ukuran(g['ram'])}"
+    if len(g["anggota"]) > 1:
+        s += f" | {len(g['anggota'])} proses"
+    return s
+
+
+# -----------------------------------------------------------------------------
+#  Langkah 3: menutup aplikasi
+# -----------------------------------------------------------------------------
+def masih_hidup(anggota):
+    hidup = []
+    for pid, start in anggota:
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as f:
+                s = f.read().decode("utf-8", "replace")
+            b = s[s.rfind(")") + 2:].split()
+            if int(b[19]) == start and b[0] != "Z":
+                hidup.append((pid, start, b[0]))
+        except (OSError, IndexError, ValueError):
+            pass
+    return hidup
+
+
+# Tidak pernah diberi sinyal tutup: inti sesi. Juga Segarkan sendiri dan semua leluhurnya
+# (terminal/shell tempat ia berjalan) -- dulu "--tutup PID" untuk proses di dalam terminal
+# ikut menutup terminalnya.
+JANGAN_SINYAL = re.compile(r"^(Hyprland|start-hyprland|systemd|Xwayland|gdm.*|dbus-.*|polkitd)$")
+
+
+def leluhur_diri():
+    """PID Segarkan sendiri + semua leluhurnya, dibaca langsung dari /proc."""
+    hasil, x = set(), os.getpid()
+    while x > 1 and x not in hasil:
+        hasil.add(x)
+        try:
+            with open(f"/proc/{x}/stat", "rb") as f:
+                st = f.read().decode("utf-8", "replace")
+            x = int(st[st.rfind(")") + 2:].split()[1])
+        except (OSError, IndexError, ValueError):
+            break
+    return hasil
+
+
+def comm_dari(pid):
+    try:
+        with open(f"/proc/{pid}/comm") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def kirim(pid, sig):
+    if pid <= 1 or (sig != signal.SIGCONT and
+                    (pid in leluhur_diri() or JANGAN_SINYAL.match(comm_dari(pid)))):
+        catat(f"MENOLAK sinyal {int(sig)} ke pid {pid} ({comm_dari(pid)}): dilindungi")
+        return False
+    try:
+        os.kill(pid, sig)
+        return True
+    except (ProcessLookupError, PermissionError):
+        return False
+
+
+def alasan_tolak(g):
+    """Alasan bila grup ini TIDAK boleh ditutup Segarkan; None bila boleh."""
+    lindungi = leluhur_diri()
+    if any(pid in lindungi for pid, _ in g["anggota"]):
+        return ("Ini terminal atau program tempat Segarkan sendiri sedang berjalan. Menutupnya "
+                "ikut menutup Segarkan dan semua program di dalamnya. Tutup dari jendelanya "
+                "sendiri, atau buka Segarkan lewat Super+R.")
+    if g.get("inti"):
+        return ("Ini bagian penting sesi (tampilan, bar, notifikasi, suara, atau login). Menutupnya "
+                "bisa membuat layar mati atau Anda keluar dari sesi. Pilih \"Segarkan tampilan "
+                "saja\" di menu utama; kalau tetap macet, restart.")
+    return None
+
+
+def bangunkan(ui, g):
+    n = sum(kirim(pid, signal.SIGCONT) for pid, _ in g["anggota"])
+    catat(f"SIGCONT ke {g['nama']} ({n} proses)")
+    ui.kabar("Segarkan", f"{g['nama']} dibangunkan lagi (SIGCONT ke {n} proses).")
+
+
+def tutup_aplikasi(ui, g):
+    """SIGTERM -> tunggu 5 detik -> tawarkan SIGKILL. Kembalikan True bila tertutup."""
+    nama = g["nama"]
+    akar = g["akar"]
+    alasan = alasan_tolak(g)
+    if alasan:
+        catat(f"{nama}: TIDAK ditutup (dilindungi)")
+        ui.info("Tidak ditutup", alasan)
+        return False
+    awal = dict(g["anggota"])
+    catat(f"SIGTERM ke {nama} (pid {akar})")
+    kirim(akar, signal.SIGTERM)
+    for pid, start, st in masih_hidup(g["anggota"]):
+        if st in "Tt":            # aplikasi beku tidak bisa memproses SIGTERM
+            kirim(pid, signal.SIGCONT)
+    ui.kabar("Segarkan", f"Meminta {nama} menutup diri… (tunggu 5 detik)")
+    batas = time.monotonic() + 5
+    while time.monotonic() < batas:
+        time.sleep(0.25)
+        if not masih_hidup([(akar, awal[akar])]):
+            break
+    sisa = masih_hidup(g["anggota"])
+    if not sisa:
+        return True
+    tunggu_disk = [p for p, _, st in sisa if st == "D"]
+    pesan = (f"{nama} belum tertutup setelah 5 detik ({len(sisa)} proses masih jalan).\n"
+             f"Paksa tutup (SIGKILL)? PEKERJAAN YANG BELUM DISIMPAN DI {nama.upper()} AKAN HILANG.")
+    if tunggu_disk:
+        pesan += ("\nCatatan: sebagian prosesnya tertahan menunggu disk atau GPU; proses seperti "
+                  "ini baru bisa tertutup setelah perangkatnya menjawab, atau setelah restart.")
+    if not ui.konfirmasi("Paksa tutup?", pesan, f"Ya, paksa tutup {nama} sekarang",
+                         "Tidak, biarkan berjalan"):
+        catat(f"{nama}: pengguna menolak SIGKILL")
+        return False
+    catat(f"SIGKILL ke {nama} ({len(sisa)} proses)")
+    for pid, _, _ in sisa:
+        kirim(pid, signal.SIGKILL)
+    time.sleep(1.5)
+    sisa = masih_hidup(g["anggota"])
+    if sisa:
+        ui.info("Belum semua tertutup",
+                f"{len(sisa)} proses {nama} masih ada (status: "
+                f"{', '.join(sorted({st for _, _, st in sisa}))}). Proses berstatus D tertahan "
+                "menunggu disk/GPU dan baru hilang saat perangkatnya menjawab atau setelah restart.")
+        return False
+    return True
+
+
+# -----------------------------------------------------------------------------
+#  Langkah 4: segarkan tampilan
+# -----------------------------------------------------------------------------
+def ada_proses(nama):
+    return jalankan(["pgrep", "-x", nama], timeout=3).returncode == 0
+
+
+def segarkan_tampilan():
+    catatan = []
+    r = jalankan(["hyprctl", "reload"], timeout=5)
+    catatan.append("Hyprland dimuat ulang" if r.returncode == 0 and "ok" in r.stdout
+                   else "Hyprland TIDAK menjawab")
+    skrip = os.path.join(SKRIP_HYPR, "WaybarStartup.sh")
+    if os.access(skrip, os.X_OK):
+        try:
+            subprocess.run([skrip, "--restart"], stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL,
+                           timeout=15, start_new_session=True)
+        except (subprocess.TimeoutExpired, OSError):
+            pass
+        time.sleep(0.8)
+        catatan.append("Waybar dinyalakan ulang" if ada_proses("waybar") else "Waybar GAGAL menyala")
+    if ada_proses("swaync") and jalankan(["swaync-client", "-c"], timeout=2).returncode != 0:
+        jalankan(["systemctl", "--user", "restart", "swaync.service"], timeout=10)
+        catatan.append("notifikasi (swaync) dinyalakan ulang")
+    catat("tampilan: " + "; ".join(catatan))
+    return catatan
+
+
+# -----------------------------------------------------------------------------
+#  Langkah 5: ringkasan
+# -----------------------------------------------------------------------------
+def ringkasan(ui, a, b, ditutup, catatan, disk):
+    total = a["mem"]["MemTotal"]
+    baris = [
+        f"RAM terpakai : {ukuran(ram_terpakai(a))} -> {ukuran(ram_terpakai(b))} (dari {ukuran(total)})",
+        f"CPU          : {a['cpu']:.0f}% -> {b['cpu']:.0f}%",
+        f"Ditutup      : {', '.join(ditutup) if ditutup else 'tidak ada'}",
+        f"Tampilan     : {'; '.join(catatan) if catatan else '-'}",
+        f"Disk         : {label_disk(disk)}",
+    ]
+    catat("ringkasan: " + " / ".join(baris))
+    if ui.gui:
+        ui.kabar("Segarkan selesai", "\n".join(baris))
+    else:
+        print("\n" + "=" * 64 + "\nSegarkan selesai\n" + "\n".join(baris))
+
+
+# -----------------------------------------------------------------------------
+#  Menu darurat: flashdisk, log, restart
+# -----------------------------------------------------------------------------
+def bantu_root(ui, args):
+    pembuka = ["pkexec"] if ui.gui else ["sudo"]
+    if not ui.gui:
+        print("\nPerintah berikut butuh kata sandi Anda (sudo).")
+    try:
+        if ui.gui:
+            return jalankan(pembuka + [jalur_diri(), "--bantu-root"] + args, timeout=900)
+        r = subprocess.run(pembuka + [jalur_diri(), "--bantu-root"] + args, stdout=subprocess.PIPE,
+                           text=True, timeout=900)
+        return subprocess.CompletedProcess(r.args, r.returncode, r.stdout or "", "")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return subprocess.CompletedProcess(args, 1, "", str(e))
+
+
+def daftar_usb(nama_disk):
+    r = jalankan(["lsblk", "-J", "-b", "-o",
+                  "NAME,PATH,SIZE,FSTYPE,LABEL,TRAN,RM,HOTPLUG,MOUNTPOINTS,TYPE,MODEL,VENDOR"],
+                 timeout=5)
+    try:
+        data = json.loads(r.stdout)["blockdevices"]
+    except (ValueError, KeyError):
+        return []
+    hasil = []
+
+    def ya(v):
+        return v in (True, 1, "1", "true")
+
+    def jelajah(dev, puncak):
+        if puncak.get("name") == nama_disk:
+            return
+        lepasan = puncak.get("tran") == "usb" or ya(puncak.get("hotplug")) or ya(puncak.get("rm"))
+        if lepasan and dev.get("fstype") in FS_USB and dev.get("type") in ("part", "disk"):
+            mp = [m for m in (dev.get("mountpoints") or []) if m]
+            hasil.append({"path": dev["path"], "label": dev.get("label") or "",
+                          "fs": dev["fstype"], "size": int(dev.get("size") or 0),
+                          "mount": mp[0] if mp else None,
+                          "model": f"{(puncak.get('vendor') or '').strip()} "
+                                   f"{(puncak.get('model') or '').strip()}".strip()})
+        for c in dev.get("children") or []:
+            jelajah(c, puncak)
+
+    for d in data:
+        jelajah(d, d)
+    return hasil
+
+
+def jenis_fs(jalur):
+    terbaik, fs = "", ""
+    try:
+        with open("/proc/self/mounts") as f:
+            for ln in f:
+                b = ln.split()
+                mp = b[1].replace("\\040", " ")
+                if (jalur == mp or jalur.startswith(mp.rstrip("/") + "/")) and len(mp) > len(terbaik):
+                    terbaik, fs = mp, b[2]
+    except OSError:
+        pass
+    return fs
+
+
+def siapkan_usb(ui, disk, simulasi):
+    """Kembalikan dict {tujuan, dipasang_kami, label} atau None."""
+    if simulasi:
+        d = os.path.join(RUNTIME, "anti-macet-uji", "flashdisk")
+        os.makedirs(d, exist_ok=True)
+        ui.kabar("SIMULASI", f"Flashdisk pura-pura: {d}")
+        return {"tujuan": d, "dipasang_kami": False, "label": "FLASHDISK-SIMULASI"}
+    while True:
+        usb = daftar_usb(disk["nama_disk"])
+        if not usb:
+            if ui.konfirmasi("Flashdisk tidak ditemukan",
+                             "Colokkan flashdisk ke laptop, tunggu 5 detik, lalu pilih 'Coba lagi'.",
+                             "Coba lagi", "Batal"):
+                continue
+            return None
+        opsi = []
+        for u in usb:
+            s = f"{u['label'] or '(tanpa nama)'} | {ukuran(u['size'])} | {u['fs']}"
+            if u["model"]:
+                s += f" | {u['model']}"
+            s += f" | {u['path']}"
+            if u["mount"]:
+                s += f" | sudah terpasang di {u['mount']}"
+            opsi.append(s)
+        i = ui.pilih("Pilih flashdisk", "Pilih flashdisk tujuan. Isinya TIDAK dihapus; "
+                     "salinan ditaruh di folder baru.", opsi)
+        if i is None:
+            return None
+        u = usb[i]
+        if u["mount"] and os.access(u["mount"], os.W_OK):
+            return {"tujuan": u["mount"], "dipasang_kami": False, "label": u["label"]}
+        r = bantu_root(ui, ["pasang-usb", u["path"]])
+        baris = [b for b in r.stdout.strip().splitlines() if b.startswith("/")]
+        if r.returncode != 0 or not baris:
+            ui.info("Gagal memasang flashdisk", (r.stdout + r.stderr).strip()[-600:] or "dibatalkan")
+            continue
+        return {"tujuan": baris[-1], "dipasang_kami": True, "label": u["label"]}
+
+
+def lepas_usb(ui, usb, simulasi):
+    if simulasi or not usb or not usb["dipasang_kami"]:
+        return
+    if ui.konfirmasi("Lepas flashdisk?", "Lepas flashdisk dengan aman sekarang?",
+                     "Ya, lepas dengan aman", "Nanti saja"):
+        r = bantu_root(ui, ["lepas-usb"])
+        ui.kabar("Flashdisk", "Flashdisk sudah aman dicabut." if r.returncode == 0
+                 else "Gagal melepas flashdisk: " + (r.stdout + r.stderr).strip()[-200:])
+
+
+def menu_cadangkan(ui, disk, simulasi):
+    usb = siapkan_usb(ui, disk, simulasi)
+    if not usb:
+        return
+    perintah = [sys.executable, "-I", os.path.realpath(sys.argv[0]), "--jalankan-cadangan",
+                usb["tujuan"]] + (["--simulasi"] if simulasi else [])
+    if ui.gui:
+        try:
+            subprocess.run(["kitty", "--title", "Cadangan ke flashdisk", "--hold"] + perintah,
+                           stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL)
+        except OSError as e:
+            ui.info("Gagal membuka terminal", str(e))
+    else:
+        subprocess.run(perintah)
+    lepas_usb(ui, usb, simulasi)
+
+
+def jalankan_cadangan(tujuan_dasar, simulasi):
+    """Dipanggil di terminal (kitty atau TTY): rsync dengan kemajuan terlihat."""
+    print("Cadangkan folder rumah ke flashdisk")
+    print("Dikecualikan: .cache, node_modules, build\n")
+    if simulasi:
+        sumber_utama = os.path.join(HOME, "anti-macet")
+        print("SIMULASI: hanya folder", sumber_utama, "yang disalin.\n")
+    else:
+        sumber_utama = HOME
+    bebas = shutil.disk_usage(tujuan_dasar).free
+    print("Menghitung ukuran data (bisa sampai 1 menit)…", flush=True)
+    du = jalankan(["du", "-sb"] + [f"--exclude={k.rstrip('/')}" for k in KECUALIKAN] + [sumber_utama],
+                  timeout=90)
+    try:
+        perlu = int(du.stdout.split()[0])
+    except (IndexError, ValueError):
+        perlu = 0
+    print(f"Ukuran data: {ukuran(perlu) if perlu else 'tidak diketahui'} | "
+          f"ruang kosong flashdisk: {ukuran(bebas)}")
+    sumber = [sumber_utama.rstrip("/") + "/"]
+    if perlu and perlu > bebas * 0.97:
+        print("\nFlashdisk TIDAK cukup untuk semua data.")
+        print(" 1. Salin folder penting saja (Desktop, Dokumen, Unduhan, Gambar, Video, Musik)")
+        print(" 2. Tetap coba semua (akan berhenti saat penuh)")
+        print(" 0. Batal")
+        s = input("Pilih: ").strip()
+        if s == "1":
+            sumber = []
+            for kunci in ("DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "VIDEOS", "MUSIC"):
+                r = jalankan(["xdg-user-dir", kunci], timeout=3)
+                d = r.stdout.strip()
+                if d and d != HOME and os.path.isdir(d):
+                    sumber.append(d)
+            sumber.append(os.path.join(HOME, "anti-macet"))
+        elif s != "2":
+            print("Dibatalkan.")
+            return 1
+    stempel = time.strftime("%Y%m%d-%H%M%S")
+    tujuan = os.path.join(tujuan_dasar, f"cadangan-{pwd.getpwuid(UID).pw_name}-{stempel}")
+    os.makedirs(tujuan, exist_ok=True)
+    linux = jenis_fs(tujuan_dasar) in FS_LINUX
+    args = ["rsync", "-a" if linux else "-rt", "--info=progress2,stats1", "--human-readable"]
+    if not linux:
+        args.append("--modify-window=2")   # FAT/exFAT: waktu kurang presisi, tautan dilewati
+    for k in KECUALIKAN:
+        args += ["--exclude", k]
+    log = os.path.join(tujuan, "catatan-rsync.txt")
+    args += ["--log-file", log] + sumber + [tujuan + "/"]
+    print(f"\nMenyalin ke: {tujuan}\n", flush=True)
+    kode = subprocess.call(args)
+    print("\nMenulis sisa data ke flashdisk (sync)…", flush=True)
+    jalankan(["sync", "-f", tujuan], timeout=300)
+    if kode == 0:
+        print(f"\nSELESAI: semua data tersalin ke {tujuan}")
+    elif kode in (23, 24):
+        print(f"\nSELESAI SEBAGIAN (kode {kode}): sebagian file tidak bisa disalin "
+              "(nama file tidak cocok untuk flashdisk, file terlalu besar, atau tidak terbaca).")
+        print(f"Daftar masalah ada di: {log}")
+    else:
+        print(f"\nGAGAL (kode rsync {kode}). Lihat {log}")
+    print("\nJendela ini boleh ditutup.")
+    return kode
+
+
+def menu_salin_log(ui, disk, simulasi):
+    usb = siapkan_usb(ui, disk, simulasi)
+    if not usb:
+        return
+    if simulasi:
+        d = os.path.join(usb["tujuan"], "log-anti-macet-" + time.strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(d, exist_ok=True)
+        for nama in ("kejadian.log", "status.json"):
+            for asal in (os.path.join(PENGAWAS_DIR, nama),
+                         os.path.join(RUNTIME, "anti-macet-uji", "run", nama)):
+                if os.path.exists(asal):
+                    shutil.copy(asal, d)
+                    break
+        with open(os.path.join(d, "mounts.txt"), "w") as f:
+            f.write(open("/proc/self/mounts").read())
+        ui.info("SIMULASI: log disalin", f"Log (tanpa dmesg/journal yang butuh root) disalin ke:\n{d}")
+    else:
+        r = bantu_root(ui, ["salin-log", usb["tujuan"]])
+        ui.info("Salin log", (r.stdout + r.stderr).strip()[-900:] or "selesai")
+    lepas_usb(ui, usb, simulasi)
+
+
+def menu_restart(ui, simulasi):
+    i = ui.pilih("Restart", "Simpan dulu pekerjaan yang masih bisa disimpan. Restart menutup semua "
+                 "aplikasi.", ["Restart normal (disarankan)",
+                               "Restart darurat — kalau restart normal macet (simpan data, kunci "
+                               "disk, lalu restart; sama seperti Alt+PrtSc+S,U,B)",
+                               "Batal"])
+    if i not in (0, 1):
+        return
+    if not ui.konfirmasi("Yakin restart?", "Semua aplikasi akan ditutup. Pekerjaan yang belum "
+                         "disimpan HILANG.", "Ya, restart sekarang", "Batal"):
+        return
+    catat(f"restart dipilih (jenis {i}, simulasi={simulasi})")
+    if simulasi:
+        ui.info("SIMULASI", "Restart TIDAK dilakukan (mode simulasi).")
+        return
+    if i == 0:
+        r = jalankan(["systemctl", "reboot"], timeout=20)
+        if r.returncode != 0:
+            ui.info("Restart normal gagal", (r.stderr or r.stdout)[-400:] +
+                    "\nCoba 'Restart darurat', atau tahan Alt+PrtSc lalu tekan R E I S U B perlahan.")
+    else:
+        bantu_root(ui, ["restart-darurat"])
+
+
+def menu_darurat(ui, disk, simulasi):
+    """Kembalikan 'lanjut' (ke menu biasa) atau 'keluar'."""
+    while True:
+        alasan = "\n".join("- " + a for a in disk["alasan"]) or "- (tidak ada catatan)"
+        pesan = ("DISK BERMASALAH" if disk["status"] == "bahaya" else "Menu darurat") + \
+                f"\n{alasan}\nMenyimpan file ke SSD mungkin gagal. Pilih tindakan:"
+        i = ui.pilih("Darurat", pesan, [
+            "Cadangkan folder rumah ke flashdisk (tanpa .cache, node_modules, build)",
+            "Salin log ke flashdisk (untuk diperiksa nanti)",
+            "Restart (dengan konfirmasi)",
+            "Lanjut ke menu biasa (tutup aplikasi / segarkan tampilan)",
+            "Keluar"], merah=[0])
+        if i == 0:
+            menu_cadangkan(ui, disk, simulasi)
+        elif i == 1:
+            menu_salin_log(ui, disk, simulasi)
+        elif i == 2:
+            menu_restart(ui, simulasi)
+        elif i == 3:
+            return "lanjut"
+        else:
+            return "keluar"
+
+
+# -----------------------------------------------------------------------------
+#  Pembantu root (dipanggil lewat pkexec/sudo, argumen diperiksa ketat)
+# -----------------------------------------------------------------------------
+def info_lsblk(dev):
+    r = jalankan(["lsblk", "-J", "-b", "-s", "-o", "NAME,PATH,FSTYPE,TRAN,RM,HOTPLUG,TYPE", dev],
+                 timeout=5)
+    try:
+        return json.loads(r.stdout)["blockdevices"][0]
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
+def bantu_root_utama(argv):
+    if os.geteuid() != 0:
+        print("Harus dijalankan sebagai root.")
+        return 1
+    uid = int(os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID") or "1000")
+    pw = pwd.getpwuid(uid)
+    aksi = argv[0] if argv else ""
+    disk = disk_sistem()
+
+    if aksi == "pasang-usb" and len(argv) == 2:
+        dev = os.path.realpath(argv[1])
+        try:
+            blok = stat.S_ISBLK(os.stat(dev).st_mode)
+        except OSError:
+            blok = False
+        if not dev.startswith("/dev/") or not blok:
+            print("Bukan perangkat blok:", dev)
+            return 2
+        info = info_lsblk(dev)
+        if not info or info.get("fstype") not in FS_USB:
+            print("Sistem file flashdisk tidak dikenal.")
+            return 2
+        puncak, x = info, info
+        while x.get("children"):
+            x = x["children"][0]
+            puncak = x
+        if puncak.get("name") == disk or os.path.basename(dev).startswith(disk):
+            print("Menolak: itu SSD sistem, bukan flashdisk.")
+            return 2
+        if not (puncak.get("tran") == "usb" or puncak.get("hotplug") in (True, "1")
+                or puncak.get("rm") in (True, "1")):
+            print("Menolak: perangkat ini bukan flashdisk/USB.")
+            return 2
+        os.makedirs(USB_DIR, mode=0o755, exist_ok=True)
+        if os.path.ismount(USB_DIR):
+            print(f"{USB_DIR} sudah terpakai; lepas dulu lewat menu.")
+            return 3
+        fs = info["fstype"]
+        opsi = "nosuid,nodev,noexec"
+        if fs in ("vfat", "exfat", "ntfs", "ntfs3"):
+            opsi += f",uid={uid},gid={pw.pw_gid},umask=022"
+        r = jalankan(["mount", "-o", opsi, dev, USB_DIR], timeout=60)
+        if r.returncode != 0:
+            print("mount gagal:", (r.stderr or r.stdout).strip())
+            return 4
+        tujuan = USB_DIR
+        if fs in FS_LINUX:
+            tujuan = os.path.join(USB_DIR, f"cadangan-{pw.pw_name}")
+            os.makedirs(tujuan, exist_ok=True)
+            os.chown(tujuan, uid, pw.pw_gid)
+        print(tujuan)
+        return 0
+
+    if aksi == "lepas-usb":
+        jalankan(["sync"], timeout=300)
+        r = jalankan(["umount", USB_DIR], timeout=60)
+        print((r.stderr or r.stdout).strip() or "terlepas")
+        return r.returncode
+
+    if aksi == "salin-log" and len(argv) == 2:
+        tujuan = os.path.realpath(argv[1])
+        boleh = (USB_DIR, f"/media/{pw.pw_name}", f"/run/media/{pw.pw_name}")
+        if not any(tujuan == b or tujuan.startswith(b + "/") for b in boleh):
+            print("Menolak: tujuan harus di flashdisk.")
+            return 2
+        d = os.path.join(tujuan, "log-anti-macet-" + time.strftime("%Y%m%d-%H%M%S"))
+        os.makedirs(d, exist_ok=True)
+        hasil = []
+
+        def tulis(nama, cmd, batas=30):
+            r = jalankan(cmd, timeout=batas)
+            with open(os.path.join(d, nama), "w") as f:
+                f.write(r.stdout + (("\n--- stderr ---\n" + r.stderr) if r.stderr.strip() else ""))
+            hasil.append(f"{nama}: {'ok' if r.returncode == 0 else 'kode ' + str(r.returncode)}")
+
+        # Yang ada di RAM dulu (pasti bisa), yang butuh SSD belakangan.
+        tulis("dmesg.txt", ["dmesg", "-T"])
+        for nama in ("kejadian.log", "status.json"):
+            asal = os.path.join(PENGAWAS_DIR, nama)
+            if os.path.exists(asal):
+                shutil.copy(asal, d)
+                hasil.append(f"{nama}: ok")
+        tulis("mounts.txt", ["cat", "/proc/self/mounts"])
+        tulis("memori.txt", ["cat", "/proc/meminfo"])
+        tulis("lsblk.txt", ["lsblk", "-f"])
+        tulis("proses.txt", ["ps", "auxf"])
+        tulis("journal-boot-ini.txt", ["journalctl", "-b", "--no-pager", "-o", "short-precise"], 60)
+        tulis("journal-boot-lalu.txt", ["journalctl", "-b", "-1", "--no-pager", "-n", "3000"], 60)
+        tulis("smartctl.txt", ["smartctl", "-x", f"/dev/{disk}"], 30)
+        if jenis_fs(d) in FS_LINUX:
+            jalankan(["chown", "-R", f"{uid}:{pw.pw_gid}", d], timeout=30)
+        jalankan(["sync"], timeout=300)
+        print(f"Log disalin ke {d}\n" + "\n".join(hasil))
+        return 0
+
+    if aksi == "restart-darurat":
+        for huruf, jeda in (("s", 3), ("u", 3), ("b", 0)):
+            with open("/proc/sysrq-trigger", "w") as f:
+                f.write(huruf)
+            time.sleep(jeda)
+        return 0
+
+    print("Aksi tidak dikenal.")
+    return 2
+
+
+# -----------------------------------------------------------------------------
+#  Perbaiki riwayat zsh
+# -----------------------------------------------------------------------------
+def perbaiki_zsh(ui=None):
+    def lapor(judul, pesan):
+        if ui and ui.gui:
+            ui.info(judul, pesan)
+        else:
+            print(f"{judul}\n{pesan}")
+
+    hist = os.path.join(os.environ.get("ZDOTDIR") or HOME, ".zsh_history")
+    if cek_disk()["status"] == "bahaya":
+        lapor("Tidak sekarang", "Disk sedang bermasalah; memperbaiki riwayat zsh ditunda "
+              "supaya tidak menulis ke SSD. Cadangkan data dulu.")
+        return 1
+    if not os.path.exists(hist):
+        with open(hist, "wb"):
+            pass
+        os.chmod(hist, 0o600)
+        lapor("Riwayat zsh", f"{hist} belum ada; file kosong baru dibuat.")
+        return 0
+    with open(hist, "rb") as f:
+        data = f.read()
+    cadangan = f"{hist}.rusak-{time.strftime('%Y%m%d-%H%M%S')}"
+    baris = data.split(b"\n")
+    baik = []
+    for b in baris:
+        b = b.replace(b"\0", b"")
+        if b.strip() and not any(c < 32 and c != 9 for c in b):
+            baik.append(b)
+    os.rename(hist, cadangan)                       # dipindah, TIDAK dihapus
+    sementara = hist + ".baru"
+    with open(sementara, "wb") as f:
+        f.write(b"\n".join(baik) + (b"\n" if baik else b""))
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(sementara, 0o600)
+    os.rename(sementara, hist)
+    terbuang = len([b for b in baris if b.strip()]) - len(baik)
+    catat(f"perbaiki-zsh: {len(baik)} baris selamat, {terbuang} dibuang, cadangan {cadangan}")
+    lapor("Riwayat zsh diperbaiki",
+          f"Baris yang selamat: {len(baik)}  |  baris rusak dibuang: {terbuang}\n"
+          f"File lama dipindah (tidak dihapus) ke:\n{cadangan}\n"
+          "Tutup lalu buka lagi terminal supaya riwayat baru terbaca.")
+    return 0
+
+
+# -----------------------------------------------------------------------------
+#  Alur utama
+# -----------------------------------------------------------------------------
+def ambil_kunci():
+    try:
+        d = os.path.join(RUNTIME, "anti-macet")
+        os.makedirs(d, exist_ok=True)
+        f = open(os.path.join(d, "segarkan.lock"), "w")
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return f
+    except BlockingIOError:
+        return None
+    except OSError:
+        return open(os.devnull)
+
+
+def menu_utama(ui, cup, disk):
+    grup, sistem = susun_aplikasi(cup)
+    macet, teratas, tekanan = urutkan(cup, grup)
+    m = cup["mem"]
+    pakai = ram_terpakai(cup)
+    pesan = (f"RAM terpakai {ukuran(pakai)} dari {ukuran(m['MemTotal'])} "
+             f"({100 * pakai / m['MemTotal']:.0f}%) | CPU {cup['cpu']:.0f}% | Disk: {label_disk(disk)}")
+    if tekanan:
+        pesan += "\nRAM hampir penuh: daftar diurutkan menurut pemakaian RAM."
+    if sistem:
+        pesan += "\nProses sistem sibuk: " + ", ".join(f"{p['comm']} {p['cpu']:.0f}%" for p in sistem)
+    pesan += "\nPilih aplikasi yang macet/berat untuk ditutup, atau pilih menu di bawah."
+    daftar = macet + teratas
+    opsi = [baris_grup(g) for g in daftar]
+    merah = list(range(len(macet)))
+    ringan = os.path.exists(FLAG_RINGAN)
+    menu = [("tampilan", "Segarkan tampilan saja (muat ulang Hyprland + Waybar)"),
+            ("ringan", "Mode ringan: " + ("NYALA — pilih untuk mematikan" if ringan
+                                          else "MATI — pilih untuk menyalakan (tanpa blur/animasi)")),
+            ("darurat", "Menu darurat: cadangan ke flashdisk, salin log, restart"),
+            ("zsh", "Perbaiki riwayat zsh yang rusak"),
+            ("keluar", "Keluar tanpa melakukan apa-apa")]
+    i = ui.pilih("Segarkan", pesan, opsi + [t for _, t in menu], merah=merah,
+                 aktif=[len(opsi)])
+    if i is None:
+        return ("keluar", None)
+    if i < len(daftar):
+        return ("app", daftar[i])
+    return (menu[i - len(daftar)][0], None)
+
+
+def menu_aplikasi(ui, g):
+    opsi, aksi = [], []
+    alasan = alasan_tolak(g)
+    if g["beku"]:
+        opsi.append("Bangunkan (lanjutkan) — aplikasi ini sedang dibekukan")
+        aksi.append("bangun")
+    if not alasan:
+        opsi.append("Tutup (SIGTERM, tunggu 5 detik; kalau belum tertutup ditawari paksa tutup)")
+        aksi.append("tutup")
+    opsi.append("Kembali")
+    aksi.append("kembali")
+    pesan = baris_grup(g)
+    if alasan:
+        pesan += "\n" + alasan
+    i = ui.pilih(potong(g["nama"], 30), pesan, opsi)
+    return aksi[i] if i is not None else "kembali"
+
+
+def utama(ui, simulasi=False):
+    kunci = ambil_kunci()
+    if kunci is None:
+        ui.kabar("Segarkan", "Segarkan sudah terbuka.")
+        return 0
+    catat(f"mulai (gui={ui.gui}, simulasi={simulasi})")
+    sebelum = ambil_cuplikan()
+    disk = cek_disk(simulasi)
+    if disk["status"] == "bahaya":
+        if menu_darurat(ui, disk, simulasi) == "keluar":
+            return 0
+    ditutup, cup = [], sebelum
+    while True:
+        jenis, g = menu_utama(ui, cup, disk)
+        if jenis == "keluar":
+            catat("keluar tanpa tindakan")
+            return 0
+        if jenis == "app":
+            a = menu_aplikasi(ui, g)
+            if a == "bangun":
+                bangunkan(ui, g)
+                break
+            if a == "tutup":
+                if tutup_aplikasi(ui, g):
+                    ditutup.append(g["nama"])
+                break
+            cup = ambil_cuplikan(0.4)
+            continue
+        if jenis == "tampilan":
+            break
+        if jenis == "ringan":
+            jalankan([MODE_RINGAN], timeout=15)
+            return 0
+        if jenis == "darurat":
+            menu_darurat(ui, disk, simulasi)
+            cup = ambil_cuplikan(0.4)
+            continue
+        if jenis == "zsh":
+            if ui.konfirmasi("Perbaiki riwayat zsh", "File riwayat lama dipindah (tidak dihapus), "
+                             "lalu dibuat ulang dari baris yang masih terbaca.", "Ya, perbaiki",
+                             "Batal"):
+                perbaiki_zsh(ui)
+            return 0
+    catatan = segarkan_tampilan()
+    time.sleep(1.5)
+    ringkasan(ui, sebelum, ambil_cuplikan(0.8), ditutup, catatan, cek_disk(simulasi))
+    return 0
+
+
+def cetak_daftar():
+    cup = ambil_cuplikan()
+    disk = cek_disk()
+    grup, sistem = susun_aplikasi(cup)
+    macet, teratas, tekanan = urutkan(cup, grup)
+    print(f"Disk: {label_disk(disk)}")
+    for a in disk["alasan"]:
+        print("  -", a)
+    m = cup["mem"]
+    print(f"RAM terpakai: {ukuran(ram_terpakai(cup))} dari {ukuran(m['MemTotal'])} | "
+          f"CPU {cup['cpu']:.0f}% | tekanan RAM: {'ya' if tekanan else 'tidak'}")
+    print("Tidak merespons / beku:")
+    for g in macet:
+        print(f"  pid {g['akar']}: {baris_grup(g)}")
+    if not macet:
+        print("  (tidak ada)")
+    print("5 aplikasi teratas:")
+    for g in teratas:
+        print(f"  pid {g['akar']}: {baris_grup(g)}")
+    for p in sistem:
+        print(f"Proses sistem sibuk: {p['comm']} {p['cpu']:.0f}%")
+
+
+def grup_untuk_pid(pid):
+    """--tutup/--bangunkan PID. Kalau PID adalah proses utama sebuah aplikasi: aplikasinya.
+    Kalau bukan: HANYA PID itu dan turunannya -- bukan terminal atau aplikasi yang kebetulan
+    menjadi induknya (dulu terminal kitty ikut tertutup)."""
+    cup = ambil_cuplikan(0.3)
+    proc = cup["proc"]
+    if pid not in proc:
+        return None
+    grup, _ = susun_aplikasi(cup)
+    for g in grup:
+        if g["akar"] == pid:
+            return g
+    anak = {}
+    for q in proc.values():
+        anak.setdefault(q["ppid"], []).append(q["pid"])
+    anggota, tumpuk = [], [pid]
+    while tumpuk:
+        x = tumpuk.pop()
+        if x in anggota or x not in proc:
+            continue
+        anggota.append(x)
+        tumpuk.extend(anak.get(x, []))
+    p = proc[pid]
+    n = nama_proses(p)[0] or p["comm"]
+    diri = bool(set(anggota) & leluhur_diri())
+    return {"anggota": [(x, proc[x]["start"]) for x in anggota],
+            "cpu": sum(proc[x].get("cpu", 0.0) for x in anggota),
+            "ram": sum(rss_anon(x) for x in anggota),
+            "beku": [x for x in anggota if proc[x]["state"] in "Tt"],
+            "tunggu": [x for x in anggota if proc[x]["state"] == "D" and proc[x]["state0"] == "D"],
+            "anr": False, "diri": diri, "inti": bool(INTI.match(p["comm"])) or diri,
+            "akar": pid, "jendela": False, "kelas": "", "judul": "",
+            "nama": nama_ramah("", "", p["comm"]) if n == p["comm"] else n}
+
+
+BANTUAN = """segarkan — tombol Segarkan anti-macet
+  segarkan                  menu (rofi di desktop; teks di terminal/TTY)
+  segarkan --gui | --tty    paksa tampilan grafis / teks
+  segarkan --daftar         tampilkan status disk + 5 aplikasi teratas, lalu keluar
+  segarkan --cek-disk       status disk saja (kode keluar 0 aman, 1 peringatan, 2 bahaya)
+  segarkan --perbaiki-zsh   perbaiki riwayat zsh yang rusak (file lama dipindah, tidak dihapus)
+  segarkan --tutup PID      tutup PID itu beserta turunannya (kalau PID proses utama sebuah
+                            aplikasi: aplikasinya). SIGTERM, 5 detik, lalu tawarkan SIGKILL.
+                            Terminal/inti sesi tempat Segarkan berjalan tidak akan ditutup.
+  segarkan --bangunkan PID  lanjutkan aplikasi yang dibekukan (SIGCONT)
+  ... --kering              (bersama --tutup/--bangunkan) tampilkan rencana saja, tanpa sinyal
+  segarkan --simulasi-disk-rusak   latihan menu darurat tanpa menyentuh disk asli
+"""
+
+
+def main(argv):
+    if argv[:1] == ["--bantu-root"]:
+        return bantu_root_utama(argv[1:])
+    if "--bantuan" in argv or "-h" in argv or "--help" in argv:
+        print(BANTUAN)
+        return 0
+    if "--versi" in argv:
+        print("segarkan", VERSI)
+        return 0
+    siapkan_env_dulu = "--tty" in argv or (sys.stdin.isatty() and "--gui" not in argv)
+    gui = not siapkan_env_dulu and shutil.which("rofi") is not None
+    siapkan_env()
+    ui = UI(gui)
+    simulasi = "--simulasi-disk-rusak" in argv or "--simulasi" in argv
+    if argv[:1] == ["--jalankan-cadangan"] and len(argv) >= 2:
+        return jalankan_cadangan(argv[1], simulasi)
+    if "--perbaiki-zsh" in argv:
+        return perbaiki_zsh(UI(False))
+    if "--daftar" in argv:
+        cetak_daftar()
+        return 0
+    if "--cek-disk" in argv:
+        d = cek_disk(simulasi)
+        print(label_disk(d))
+        for a in d["alasan"]:
+            print("  -", a)
+        return {"aman": 0, "peringatan": 1, "bahaya": 2}[d["status"]]
+    for opsi in ("--tutup", "--bangunkan"):
+        if opsi in argv:
+            try:
+                pid = int(argv[argv.index(opsi) + 1])
+            except (IndexError, ValueError):
+                print(f"Pemakaian: segarkan {opsi} PID")
+                return 2
+            g = grup_untuk_pid(pid)
+            if not g:
+                print(f"PID {pid} tidak ditemukan.")
+                return 1
+            print("Aplikasi:", baris_grup(g))
+            if "--kering" in argv:      # uji kering: rencana saja, TIDAK ada sinyal
+                alasan = alasan_tolak(g) if opsi == "--tutup" else None
+                print("PID sasaran:", " ".join(str(x) for x, _ in g["anggota"]))
+                if alasan:
+                    print("Rencana: DITOLAK —", alasan)
+                elif opsi == "--tutup":
+                    print(f"Rencana: SIGTERM ke {g['akar']}, tunggu 5 detik, lalu tawarkan SIGKILL")
+                else:
+                    print("Rencana: SIGCONT ke semua PID sasaran")
+                return 0
+            if opsi == "--bangunkan":
+                bangunkan(ui, g)
+                return 0
+            ok = tutup_aplikasi(ui, g)
+            print("Hasil:", "tertutup" if ok else "belum tertutup")
+            return 0 if ok else 1
+    return utama(ui, simulasi)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        print("\nDibatalkan.")
+        sys.exit(130)

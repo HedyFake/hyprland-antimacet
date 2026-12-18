@@ -1,0 +1,39 @@
+Tes baca mandiri SSD — 2026-12-18 09:17:27
+Disk: /dev/sda (SSD 960GB       )
+
+== Log tes mandiri ==
+SMART Self-test log structure revision number 1
+Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Extended offline    Completed without error       00%      1451         -
+# 2  Selective offline   Completed without error       00%      1451         -
+# 3  Short offline       Completed without error       00%      1436         -
+
+
+== Log tes selektif ==
+SMART Selective self-test log data structure revision number 1
+ SPAN     MIN_LBA     MAX_LBA  CURRENT_TEST_STATUS
+    1   213800000   213820000  Not_testing
+    2  1569220000  1569240000  Not_testing
+    3           0           0  Not_testing
+    4           0           0  Not_testing
+    5           0           0  Not_testing
+Selective self-test flags (0x0):
+  After scanning selected spans, do NOT read-scan remainder of disk.
+If Selective self-test is pending on power-up, resume after 0 minute delay.
+
+
+== Statistik perangkat (perbandingan) ==
+0x01  0x010  4            1451  ---  Power-on Hours
+0x01  0x018  6     13290630462  ---  Logical Sectors Written
+0x01  0x028  6     11533321785  ---  Logical Sectors Read
+0x04  0x008  4            5356  ---  Number of Reported Uncorrectable Errors
+0x04  0x010  4             146  ---  Resets Between Cmd Acceptance and Completion
+0x06  0x008  4            3009  ---  Number of Hardware Resets
+0x06  0x018  4               0  ---  Number of Interface CRC Errors
+0x07  0x008  1               9  ---  Percentage Used Endurance Indicator
+
+== Jumlah error di log error SMART ==
+ATA Error Count: 5356 (device log contains only the most recent five errors)
+
+== Error ata baru di log kernel selama gelombang ini ==
+(tidak ada)
